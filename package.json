@@ -1,0 +1,7 @@
+{
+  "name": "motionq-creative-platform",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node --env-file-if-exists=.env.local server.js", "build": "node --check app.js && node --check server.js" }
+}
