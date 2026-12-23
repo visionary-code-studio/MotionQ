@@ -1,122 +1,1856 @@
-const mascot='/assets/brand/motionq-mascot.png',logo='/assets/brand/motionq-logo.png',storeKey='motionq.projects.v1';
-const seed=[{id:'a',name:'Afterglow — event poster',type:'Motion',status:'Ready to animate',updated:'Today'},{id:'b',name:'Form / light study',type:'Critique',status:'Analysis ready',updated:'Yesterday'},{id:'c',name:'Orbit Coffee identity',type:'Redesign',status:'3 directions saved',updated:'Dec 14'}];
-function load(){try{const x=JSON.parse(localStorage.getItem(storeKey));return Array.isArray(x)?x:seed.map(p=>({...p}))}catch{return seed.map(p=>({...p}))}}
-let projects=load(),active=projects[0]||null,route=location.pathname,preset='Cinematic',playing=false,filter='All',query='',variation=0,sortMode='recent',critiqueBusy=false,critiqueError='',toastTimer;
-const app=document.querySelector('#app');
-function esc(s){return String(s||'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
-function persist(){try{localStorage.setItem(storeKey,JSON.stringify(projects))}catch{toast("Browser storage is full. Remove an image or use a smaller file.")}}
-function themeInit(){const t=localStorage.getItem('motionq.theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');document.documentElement.dataset.theme=t}
-themeInit();
-function link(path,label,cls){return '<a href="'+path+'" data-route="'+path+'" '+(cls||'')+'>'+label+'</a>'}
-function nav(){return '<nav class="topnav"><a class="brand" href="/" data-route="/"><img class="brand-mark" src="'+logo+'" alt=""><span>motion<span class="gradient-text">Q</span></span></a><div class="nav-links">'+link('/','Home',route==='/'?'class="active"':'')+link('/studio','Studio',route==='/studio'?'class="active"':'')+link('/design-critic','Design Critic',route==='/design-critic'?'class="active"':'')+link('/projects','Projects',route==='/projects'?'class="active"':'')+link('/about','About',route==='/about'?'class="active"':'')+'</div><div class="nav-actions"><button class="icon-btn" aria-label="Switch theme" data-action="theme">'+(document.documentElement.dataset.theme==='dark'?'☼':'☾')+'</button><a class="btn btn-primary btn-small" href="/studio" data-route="/studio">Open Studio ↗</a><button class="menu-btn" aria-label="Open navigation" data-action="menu">☰</button></div></nav><div class="mobile-nav">'+link('/','Home')+link('/studio','Studio')+link('/design-critic','Design Critic')+link('/redesign','Redesign')+link('/projects','Projects')+link('/about','About')+'</div>'}
-function footer(){return '<footer class="footer"><div class="shell footer-inner">'+link('/','<img class="brand-mark" src="'+logo+'" alt=""> <span>motion<span class="gradient-text">Q</span></span>','class="brand"')+'<span>From static designs to living experiences.</span><div class="footer-links">'+link('/studio','Studio')+link('/design-critic','Design Critic')+link('/about','About')+'</div></div></footer>'}
-function home(){return nav()+'<main><section class="hero"><div class="hero-grid"></div><div class="hero-content"><div class="hero-kicker"><i class="pulse"></i> A CREATIVE INTELLIGENCE STUDIO</div><h1>Your designs<br>deserve to <span class="gradient-text">move.</span></h1><p class="hero-sub">Turn static creativity into extraordinary motion experiences with AI-powered design intelligence.</p><div class="hero-actions"><a href="/studio" data-route="/studio" class="btn btn-primary">Start creating ↗</a></div><div class="mascot-wrap hero-mascot"><img src="'+mascot+'" alt="MotionQ’s friendly neon mascot waving" fetchpriority="high"></div></div><div class="hero-explore" aria-hidden="true">Explore MotionQ <span>↓</span></div></section><section class="section story" id="story"><div class="shell"><div class="story-panel"><div class="story-copy"><span class="eyebrow">01 — THE BEGINNING</span><h2>Static is only<br>the <span class="gradient-text">starting point.</span></h2><p>A thoughtful design already holds a story. MotionQ helps you find the details worth amplifying, explore a better direction, then bring the whole composition to life.</p><a href="/design-critic" data-route="/design-critic" class="btn btn-quiet btn-small" style="align-self:flex-start;margin-top:12px">Meet your design critic ↗</a></div><div class="poster-stage"><div class="orbit"></div><div class="float-caption">A STATIC IDEA, READY TO MOVE</div><div class="poster"><div class="poster-text"><small>AFTER HOURS · 2026</small><strong>MAKE<br>SOME<br>NOISE.</strong></div><div class="poster-orb"></div><div class="poster-caption">ART · SOUND · MOVEMENT</div></div></div></div></div></section><section class="section" style="padding-top:50px"><div class="shell"><div class="section-head"><span class="eyebrow">02 — A CREATIVE LOOP</span><h2>From first thought<br>to <span class="gradient-text">final frame.</span></h2><p class="section-intro">A clear path through the messy, brilliant middle of making something.</p></div><div class="workflow"><div class="workflow-item"><span class="workflow-num">01 / UPLOAD</span><span class="workflow-arrow">↗</span><h3>Bring your canvas</h3><p>Start with a poster, a brand mark, or a spark of something.</p></div><div class="workflow-item"><span class="workflow-num">02 / ANALYSE</span><span class="workflow-arrow">↗</span><h3>See it differently</h3><p>Get a thoughtful read on hierarchy, colour, rhythm, and clarity.</p></div><div class="workflow-item"><span class="workflow-num">03 / IMPROVE</span><span class="workflow-arrow">↗</span><h3>Explore the edges</h3><p>Try new visual directions without losing what made it yours.</p></div><div class="workflow-item"><span class="workflow-num">04 / ANIMATE</span><span class="workflow-arrow">↗</span><h3>Let it move</h3><p>Choose a motion language, tune the timing, and see your idea breathe.</p></div></div></div></section><section class="section" style="padding-top:55px"><div class="shell"><div class="section-head"><span class="eyebrow">03 — YOUR CREATIVE ECOSYSTEM</span><h2>Tools that think<br><span class="gradient-text">in possibilities.</span></h2></div><div class="feature-layout"><a class="feature-card" href="/design-critic" data-route="/design-critic"><span class="eyebrow">01 · UNDERSTAND</span><h3>AI Design Critic</h3><p>Find the signal in your design: what sings, what competes, and what could be clearer.</p><div class="mini-ui"><div class="score-ring">86</div><div class="bars"><i class="bar"></i><i class="bar"></i><i class="bar"></i></div></div></a><a class="feature-card" href="/redesign" data-route="/redesign"><span class="eyebrow">02 · REIMAGINE</span><h3>AI Redesign</h3><p>Explore colour, composition, and mood through a guided creative brief.</p><div class="mini-ui variation-ui"><div class="variation-thumb"></div><div class="variation-thumb"></div><div class="variation-thumb"></div></div></a><a class="feature-card" href="/studio" data-route="/studio"><span class="eyebrow">03 · BRING TO LIFE</span><h3>Motion Studio</h3><p>Choose a motion preset, shape the timing, and preview your composition as it moves.</p><div class="timeline-ui"><div class="track"></div><div class="track"></div><div class="track"></div></div></a><a class="feature-card" href="/studio" data-route="/studio"><span class="eyebrow">04 · SHARE THE FEELING</span><h3>Export Studio</h3><p>Capture a browser-ready WebM preview. Render support grows with your workflow.</p><div class="timeline-ui" style="width:44%;transform:rotate(3deg)"><div class="bar" style="height:8px"></div><div style="margin-top:16px;display:flex;justify-content:space-between;font:10px DM Mono;color:var(--muted)"><span>MP4</span><span>GIF</span><span>WEBM</span></div></div></a></div></div></section><section class="section" style="padding-top:35px"><div class="shell creator"><div class="creator-card"><div class="creator-initials">VS</div><span class="creator-label">A NOTE FROM THE CREATOR</span></div><div class="creator-copy"><span class="eyebrow">04 — ABOUT THE CREATOR</span><h2>Made with a<br><span class="gradient-text">creative itch.</span></h2><p>I’m Vaibhav Shaw. MotionQ grows from a simple curiosity: what if the design tools that help us make a beautiful still also helped us discover how it could move? This is a space for exploring the meeting point of design, intelligence, and motion.</p><div class="pill-row"><span class="pill">Graphic design</span><span class="pill">Creative technology</span><span class="pill">Motion graphics</span></div><a href="/about" data-route="/about" class="btn btn-quiet btn-small">A little more about MotionQ ↗</a></div></div></section><section class="final-cta"><div class="mascot-wrap"><img src="'+mascot+'" alt="MotionQ mascot" loading="lazy"></div><span class="eyebrow">THE NEXT FRAME IS YOURS</span><h2>Your creativity.<br><span class="gradient-text">Without limits.</span></h2><p>Create. Improve. Animate. Repeat.</p><a class="btn btn-primary" href="/studio" data-route="/studio">Start creating ↗</a></section></main>'+footer()}
-function image(){return active&&active.image?'<img src="'+active.image+'" alt="'+esc(active.name)+'">':'<div class="canvas-placeholder"><div class="upload-glyph">✳</div><strong>Place your design in the frame</strong><p>PNG, JPG, WebP or SVG · up to 20 MB</p><button class="btn btn-quiet btn-small" data-action="upload">Choose a file</button></div>'}
-const presetNames=['Cinematic','Minimal','Luxury','Futuristic','Corporate','Dynamic'];
-function studio(){return nav()+'<main class="app-shell"><div class="shell"><div class="page-head"><div><span class="eyebrow">MOTIONQ / MOTION STUDIO</span><h1>Give it a new <span class="gradient-text">dimension.</span></h1><p>Set the rhythm, preview the feeling, and save your motion study.</p></div><div><button class="btn btn-quiet btn-small" data-action="save">Save project</button> <button class="btn btn-primary btn-small" data-action="export">Export preview ↗</button></div></div><div class="workspace-grid"><section class="panel canvas-panel"><div class="canvas-top"><span class="panel-title">Preview canvas</span><span class="badge">LOCAL PREVIEW</span></div><div class="canvas-area"><div class="asset-wrap '+(playing?'playing':'')+'">'+image()+'</div></div><div class="canvas-actions"><span class="muted">'+(active&&active.image?esc(active.name):'Your image stays in this browser')+'</span><div><button class="btn btn-quiet btn-small" data-action="upload">'+(active&&active.image?'Replace asset':'Upload design')+'</button> <button class="btn btn-primary btn-small" data-action="play">'+(playing?'Pause':'▶ Preview')+'</button></div></div><div class="timeline"><div class="timeline-head"><span>ANIMATION TIMELINE</span><span>5s · 24 fps</span></div><div class="time-ruler"><span>00:00</span><span>00:01</span><span>00:02</span><span>00:03</span><span>00:04</span><span>00:05</span></div><div class="timeline-track"><span class="track-label">Artwork</span><i class="track-clip"></i></div><div class="timeline-track"><span class="track-label">Lighting</span><i class="track-clip"></i></div><div class="timeline-track"><span class="track-label">Background</span><i class="track-clip"></i></div></div></section><aside class="side-stack"><section class="panel"><div class="panel-title">Project</div><label class="control-label">Current canvas</label><select class="select" id="project-select">'+(projects.length?projects.map(p=>'<option value="'+p.id+'" '+(active&&p.id===active.id?'selected':'')+'>'+esc(p.name)+'</option>').join(''):'<option>No projects</option>')+'</select><label class="control-label">Motion preset</label><div class="preset-grid">'+presetNames.map((p,i)=>'<button class="preset '+(preset===p?'selected':'')+'" data-action="preset" data-value="'+p+'"><span>'+['◌','↗','✧','⌁','▤','⚡'][i]+'</span>'+p+'</button>').join('')+'</div><div class="range-row"><span>Duration</span><output id="duration-out">5 sec</output></div><input type="range" min="2" max="10" value="5" data-control="duration"><div class="range-row"><span>Motion intensity</span><output id="intensity-out">68%</output></div><input type="range" min="10" max="100" value="68" data-control="intensity"><label class="control-label">Aspect ratio</label><select class="select" id="aspect-select"><option value="16:9">16:9 Landscape</option><option value="1:1">1:1 Square</option><option value="9:16">9:16 Portrait</option></select></section><section class="panel"><div class="panel-title">Mathematical Sonification & Audio</div><div class="audio-mode-row"><button class="filter-chip '+(studioSettings.audioMode==='wave'?'selected':'')+'" data-action="audio-mode" data-value="wave">Active Wavetable</button><button class="filter-chip '+(studioSettings.audioMode==='upload'?'selected':'')+'" data-action="audio-upload">Upload Track</button><button class="filter-chip '+(studioSettings.audioMode==='silent'?'selected':'')+'" data-action="audio-mode" data-value="silent">Silent Video</button></div><label class="control-label">Fundamental pitch <output id="pitch-out">75 Hz</output></label><input type="range" min="40" max="440" value="75" data-studio="pitch"><label class="check-row"><input id="track-pitch" type="checkbox" checked> Enable pitch tracking</label></section><section class="panel"><div class="panel-title">Watermark & colour theme</div><input class="text-input" id="watermark" placeholder="@creator (optional)"><label class="check-row"><input id="frequency-order" type="checkbox" checked> Frequency ordering</label><div class="range-row"><span>Outline share</span><output id="outlineShare-out">45%</output></div><input type="range" min="0" max="100" value="45" data-studio="outlineShare"><div class="range-row"><span>Hold & glow</span><output id="hold-out">1.5 sec</output></div><input type="range" min="0" max="5" step="0.1" value="1.5" data-studio="hold"></section><section class="panel"><div class="panel-title">Export settings</div><label class="control-label">Export resolution</label><select class="select" id="export-resolution"><option>1920×1080</option><option selected>1080×1920</option><option>1080×1080</option></select><label class="control-label">Frame rate</label><select class="select" id="export-fps"><option>24 fps</option><option selected>30 fps</option><option>60 fps</option></select><label class="control-label">Format</label><select class="select" id="format"><option value="webm">WebM · browser preview</option><option disabled>MP4 · render service required</option><option disabled>GIF · render service required</option></select><p class="muted" style="font-size:10px;line-height:1.5">WebM uses your browser’s recording support. MP4 and GIF need a configured render service.</p></section></aside></div></div></main>'+footer()}
-function critic(){const dims=['Typography','Colour & contrast','Composition','Visual hierarchy','Branding','Accessibility'],vals=[76,84,69,73,88,71];return nav()+'<main class="app-shell"><div class="shell"><div class="page-head"><div><span class="eyebrow">MOTIONQ / DESIGN CRITIC</span><h1>See your design <span class="gradient-text">clearly.</span></h1><p>Specific, constructive prompts for your next iteration.</p></div><button class="btn btn-primary btn-small" data-action="analyse">✳ Analyse design</button></div><div class="workspace-grid"><section class="panel"><div class="canvas-top"><span class="panel-title">Your design</span><button class="btn btn-quiet btn-small" data-action="upload">'+(active&&active.image?'Replace asset':'Upload design')+'</button></div><div class="canvas-area" style="min-height:340px">'+image()+'</div><div class="analysis-result"><div class="score-feature"><div class="score-big gradient-text">78<span style="font-size:18px">/100</span></div><div class="score-note"><strong style="color:var(--text)">A thoughtful foundation.</strong><br>Heuristic guidance, not an objective measure of artistic quality.</div><span class="badge" style="margin-left:auto">DEVELOPMENT MODE</span></div><div class="analysis-grid" style="padding-top:8px">'+dims.map((d,i)=>'<div class="dimension"><span class="dimension-name">'+d+'</span><span class="dimension-meter"><i style="width:'+vals[i]+'%"></i></span><strong>'+vals[i]+'</strong></div>').join('')+'</div></div></section><aside class="side-stack"><section class="panel"><div class="panel-title">Design context</div><label class="control-label">What are you making?</label><select class="select"><option>Poster</option><option>Social post</option><option>Logo</option><option>Flyer</option><option>Packaging</option><option>Banner</option></select><label class="control-label">Who is it for? <span class="muted">(optional)</span></label><input class="text-input" placeholder="e.g. independent music fans"><button class="btn btn-primary btn-small" style="width:100%;margin-top:15px" data-action="analyse">Run design check ↗</button></section><section class="panel"><div class="panel-title">A few things to consider</div><div class="finding"><span class="priority">HIGH IMPACT · HIERARCHY</span><strong>Give the main message more room</strong><p>Supporting details sit close to the headline. More separation can help viewers find the central idea at a glance.</p></div><div class="finding"><span class="priority" style="color:#9d8bfa">CONSIDER · COMPOSITION</span><strong>Balance the visual weight</strong><p>Try shifting one supporting element toward the open side of the composition.</p></div><div class="finding"><span class="priority" style="color:#78a9ff">STRENGTH · COLOUR</span><strong>Your palette has a clear point of view</strong><p>The warm-to-cool transition gives the design a memorable atmosphere.</p></div></section><div class="mode-notice"><strong>Development mode.</strong> This critique is a local heuristic preview, not an AI analysis. Configure a vision provider for image-specific feedback.</div></aside></div></div></main>'+footer()}
-function redesign(){return nav()+'<main class="app-shell"><div class="shell"><div class="page-head"><div><span class="eyebrow">MOTIONQ / REDESIGN ASSISTANT</span><h1>One idea. More <span class="gradient-text">directions.</span></h1><p>Shape a creative brief, then compare visual mood explorations.</p></div></div><div class="mode-notice" style="margin-bottom:16px"><strong>Development mode.</strong> These are interface-only visual studies, not generated artwork. Connect an image-generation provider for image variations.</div><section class="panel" style="margin-bottom:16px"><div class="panel-title">Refinement brief</div><div style="display:flex;gap:10px;margin-top:13px"><input class="text-input" id="prompt" placeholder="e.g. Make it feel more editorial and tactile"><button class="btn btn-primary btn-small" data-action="explore">Explore direction ↗</button></div><div class="variation-controls"><button class="filter-chip" data-prompt="Make it feel more premium">Make it more premium</button><button class="filter-chip" data-prompt="Improve visual hierarchy">Improve hierarchy</button><button class="filter-chip" data-prompt="Try a bolder colour story">Try a bolder palette</button></div></section><div class="compare"><section class="compare-card"><div class="canvas-top"><span class="panel-title">Original direction</span><span class="badge">SOURCE</span></div><div class="compare-image">'+(active&&active.image?'<img src="'+active.image+'" alt="Original design">':'<div class="poster" style="height:80%;width:auto;aspect-ratio:.76;transform:none"><div class="poster-text"><small>AFTER HOURS · 2026</small><strong>MAKE<br>SOME<br>NOISE.</strong></div><div class="poster-orb"></div></div>')+'</div><div class="muted" style="font-size:12px;margin-top:13px">'+(active?esc(active.name):'No uploaded design yet')+'</div></section><section class="compare-card"><div class="canvas-top"><span class="panel-title">Mood studies</span><span class="badge">DIRECTION '+(variation+1)+'</span></div><div class="compare-image"><div class="variation-preview" style="background:'+['linear-gradient(135deg,#2563eb,#8b5cf6 56%,#f43f5e)','linear-gradient(145deg,#ddad72,#e0715f 55%,#47294f)','linear-gradient(135deg,#48d1c7,#35579f 55%,#242044)'][variation]+'"><b>'+['AFTER<br>GLOW','STILL<br>LOUD','NIGHT<br>SHIFT'][variation]+'</b></div></div><div class="variation-controls"><button class="filter-chip" data-action="variation" data-value="0">01 · Chromatic</button><button class="filter-chip" data-action="variation" data-value="1">02 · Warm editorial</button><button class="filter-chip" data-action="variation" data-value="2">03 · Cool minimal</button></div><div class="variation-controls"><button class="btn btn-quiet btn-small" data-action="save">Save direction</button><a class="btn btn-primary btn-small" href="/studio" data-route="/studio">Animate this direction ↗</a></div></section></div></div></main>'+footer()}
-function projectsPage(){const list=projects.filter(p=>(filter==='All'||p.type.toLowerCase()===filter.toLowerCase())&&p.name.toLowerCase().includes(query.toLowerCase()));if(sortMode==='name')list.sort((a,b)=>a.name.localeCompare(b.name));return nav()+'<main class="app-shell"><div class="shell"><div class="page-head"><div><span class="eyebrow">MOTIONQ / YOUR WORK</span><h1>A home for <span class="gradient-text">what’s next.</span></h1><p>Your creative projects, in one place.</p></div><button class="btn btn-primary" data-action="upload">＋ New project</button></div><div class="project-tools"><input class="text-input" id="search-projects" placeholder="⌕  Search projects" value="'+esc(query)+'"><select class="select" id="sort-projects" style="width:155px"><option value="recent">Recently updated</option><option value="name">Name A–Z</option></select></div><div class="filter-row">'+['All','Motion','Redesign','Critique'].map(f=>'<button class="filter-chip '+(filter===f?'selected':'')+'" data-action="filter" data-value="'+f+'">'+f+'</button>').join('')+'</div><div class="project-grid">'+(list.length?list.map(p=>'<article class="project-card" data-project="'+p.id+'"><div class="project-thumb">'+(p.image?'<img src="'+p.image+'" alt="">':'<div class="project-art">MOTION<br>STUDY</div>')+'</div><div class="project-info"><h3>'+esc(p.name)+'</h3><div class="project-meta"><span>'+esc(p.type)+' · '+esc(p.status)+'</span><span>'+esc(p.updated)+'</span></div><div class="variation-controls"><button class="filter-chip" data-action="rename" data-value="'+p.id+'">Rename</button><button class="filter-chip" data-action="duplicate" data-value="'+p.id+'">Duplicate</button><button class="filter-chip" data-action="delete" data-value="'+p.id+'">Delete</button></div></div></article>').join(''):'<div class="empty-state"><div class="upload-glyph">✳</div><strong>No projects match this view.</strong><p>Start with a new canvas or try another filter.</p><button class="btn btn-primary btn-small" data-action="upload">Create a project</button></div>')+'</div></div></main>'+footer()}
-function about(){return nav()+'<main class="app-shell"><div class="shell"><div class="creator" style="padding-top:60px"><div class="creator-card" style="height:400px"><div class="creator-initials" style="width:180px;height:180px;font-size:56px">VS</div><span class="creator-label">VAIBHAV SHAW · CREATOR</span></div><div class="creator-copy"><span class="eyebrow">ABOUT MOTIONQ</span><h1 style="font-size:clamp(44px,6vw,72px);line-height:.98;letter-spacing:-.07em">Design is a<br><span class="gradient-text">moving target.</span></h1><p>I’m Vaibhav Shaw. MotionQ is an exploration of what happens when graphic design, artificial intelligence, and motion meet in the same creative workflow.</p><p>The idea began with a simple belief: every great design has the potential to become an extraordinary motion experience. This is a place to test that idea, one composition at a time.</p><div class="pill-row"><span class="pill">Design</span><span class="pill">AI</span><span class="pill">Motion</span></div><a class="btn btn-primary" href="/studio" data-route="/studio">Make something move ↗</a></div></div></div></main>'+footer()}
-function updateHeroScroll(){const hero=document.querySelector('.hero'),mascotEl=document.querySelector('.hero-mascot'),label=document.querySelector('.hero-explore');if(!hero||!mascotEl||!label)return;const progress=Math.max(0,Math.min(1,window.scrollY/(hero.offsetHeight*.72)));const scale=1.08-progress*.58;mascotEl.style.setProperty('--hero-scale',scale.toFixed(3));label.style.opacity=String(Math.max(0,Math.min(1,(progress-.12)*3.2)));label.style.transform='translate(-50%,'+(12-progress*12)+'px)'}
-window.addEventListener('scroll',updateHeroScroll,{passive:true});window.addEventListener('resize',updateHeroScroll);
-function render(){const titles={'/':'Your designs deserve to move','/studio':'Motion Studio','/design-critic':'Design Critic','/redesign':'AI Redesign','/projects':'Your projects','/about':'About the creator'};document.title='MotionQ — '+(titles[route]||titles['/']);const view={'/':home,'/studio':studio,'/design-critic':critic,'/redesign':redesign,'/projects':projectsPage,'/about':about}[route]||home;app.innerHTML=view();bind();updateHeroScroll()}
-function go(p){history.pushState({},'',p);route=p;playing=false;render();window.scrollTo(0,0)}
-function toast(s){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el)}el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
-function bind(){document.querySelectorAll('[data-route]').forEach(a=>a.addEventListener('click',e=>{const p=a.getAttribute('href');if(p==='#')return;e.preventDefault();go(p)}));document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('click',act));document.querySelectorAll('[data-prompt]').forEach(b=>b.addEventListener('click',()=>document.querySelector('#prompt').value=b.dataset.prompt));document.querySelector('#project-select')?.addEventListener('change',e=>{active=projects.find(p=>p.id===e.target.value)||null;render()});document.querySelector('#sort-projects')?.addEventListener('change',e=>{sortMode=e.target.value;render()});document.querySelector('#aspect-select')?.addEventListener('change',e=>{const c=document.querySelector('.canvas-area');if(c)c.dataset.aspect=e.target.value});document.querySelector('#sort-projects')?.addEventListener('change',e=>{sortMode=e.target.value;render()});document.querySelector('#sort-projects')&&(document.querySelector('#sort-projects').value=sortMode);document.querySelector('#aspect-select')?.addEventListener('change',e=>{const c=document.querySelector('.canvas-area');if(c)c.dataset.aspect=e.target.value});document.querySelector('#search-projects')?.addEventListener('input',e=>{query=e.target.value;const pos=e.target.selectionStart;render();const i=document.querySelector('#search-projects');i.focus();i.setSelectionRange(pos,pos)});document.querySelectorAll('[data-control]').forEach(x=>x.addEventListener('input',()=>{const o=document.querySelector('#'+x.dataset.control+'-out');if(o)o.textContent=x.value+(x.dataset.control==='duration'?' sec':'%')}));document.querySelectorAll('[data-project]').forEach(x=>x.addEventListener('click',e=>{if(e.target.closest('button'))return;active=projects.find(p=>p.id===x.dataset.project);go('/studio')}));document.querySelector('#motion-mode')?.addEventListener('change',e=>{motionMode=e.target.value;motionResult=null;render()});document.querySelector('#aspect-select')?.addEventListener('change',e=>{const c=document.querySelector('#studio-canvas');if(c)c.dataset.aspect=e.target.value});if(motionResult)drawMotionCanvas()}
-function act(e){const b=e.currentTarget,v=b.dataset.value;switch(b.dataset.action){case'theme':{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;localStorage.setItem('motionq.theme',t);render();break}case'menu':document.querySelector('.mobile-nav').classList.toggle('open');break;case'upload':document.querySelector('#file-input').click();break;case'background-upload':document.querySelector('#background-input').click();break;case'preset':preset=v;render();break;case'play':if(playing){motionSeek=((performance.now()-motionStartedAt)/(studioSettings.duration*1000))%1;playing=false;stopStudioAudio()}else{playing=true;motionStartedAt=performance.now()-motionSeek*studioSettings.duration*1000;startStudioAudio()}render();break;case'audio-mode':studioSettings.audioMode=v;stopStudioAudio();render();break;case'audio-upload':document.querySelector('#audio-input').click();break;case'reset-play':playing=false;motionSeek=0;motionTrail=[];stopStudioAudio();render();break;case'generate-motion':generateMotion();break;case'save':if(!active){toast('Upload a design first to create a project.');break}active.type='Motion';active.status='Motion study saved';active.updated='Just now';persist();toast('Motion study saved in this browser.');break;case'analyse':runCritique();break;case'explore':toast('Development mode: mood studies are visual placeholders, not generated artwork.');break;case'variation':variation=Number(v);render();break;case'filter':filter=v;render();break;case'rename':{const p=projects.find(x=>x.id===v),n=prompt('Give this project a new name',p.name);if(n&&n.trim()){p.name=n.trim();persist();render()}break}case'duplicate':{const p=projects.find(x=>x.id===v);projects.unshift({...p,id:crypto.randomUUID(),name:p.name+' copy',updated:'Just now'});persist();render();toast('Project duplicated.');break}case'delete':if(confirm('Delete this project from this browser?')){projects=projects.filter(x=>x.id!==v);persist();render();toast('Project deleted.')}break;case'export-frame':exportStill();break;case'export':exportWebm()}}
-document.querySelector('#file-input').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;e.target.value='';if(f.size>20*1024*1024){toast('That file is over 20 MB. Try a smaller image.');return}if(!['image/png','image/jpeg','image/webp','image/svg+xml'].includes(f.type)){toast('Use a PNG, JPG, WebP, or SVG file.');return}let data;if(f.type==='image/svg+xml'){const raw=await f.text();if(/<script|on\w+\s*=|javascript:|<foreignObject/i.test(raw)){toast('This SVG contains unsupported active content.');return}data='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw)}else data=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(f)});active={id:crypto.randomUUID(),name:f.name.replace(/\.[^.]+$/,'')||'Untitled design',type:'Motion',status:'Asset uploaded',updated:'Just now',image:data};projects.unshift(active);motionResult=null;persist();render();toast('Design added to your local project library.')});
-function exportWebm(){if(!active||!active.image){toast('Upload a design before exporting a preview.');return}if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){toast('WebM recording is not supported in this browser.');return}const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=960;c.height=540;const x=c.getContext('2d'),rec=new MediaRecorder(c.captureStream(24),{mimeType:'video/webm'}),chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);rec.onstop=()=>{const u=URL.createObjectURL(new Blob(chunks,{type:'video/webm'})),a=document.createElement('a');a.href=u;a.download=active.name.replace(/[^\w-]+/g,'-')+'.webm';a.click();URL.revokeObjectURL(u);toast('WebM preview downloaded.')};rec.start();let i=0;const total=120;function frame(){const p=i/total;x.fillStyle='#101122';x.fillRect(0,0,960,540);const g=x.createRadialGradient(480,270,15,480,270,390);g.addColorStop(0,'#5541a966');g.addColorStop(1,'#10112200');x.fillStyle=g;x.fillRect(0,0,960,540);const s=.78+.12*Math.sin(p*Math.PI*2),r=Math.min(630/im.width,400/im.height)*s,w=im.width*r,h=im.height*r;x.drawImage(im,480-w/2,270-h/2+Math.sin(p*Math.PI*2)*13,w,h);if(++i<total)setTimeout(frame,1000/24);else rec.stop()}frame()};im.onerror=()=>toast('Could not render this image. Try PNG, JPG, or WebP.');im.src=active.image}
-let motionMode='line-art',motionResult=null,motionBusy=false,motionError='',motionRaf=0,motionStartedAt=0,motionTrail=[],studioBackgroundImage=null,motionSeek=1;
-const studioSettings={duration:20,intensity:68,detail:6,smoothness:6,drawingMode:'both',outlines:80,inlines:40,epicycleCount:64,background:'#080912',backgroundMode:'solid',visibleCircles:true,strokeColor:'#ff805e',pitch:75,outlineShare:45,hold:1.5,watermark:'',audioMode:'wave',fps:30,resolution:'1080x1920',theme:'reference',frequencyOrder:true,trackPitch:true,latexOverlay:false,lanczos:true,brandWatermark:false};
-let audioFile=null,audioFileName='',audioElement=null,audioContext=null,audioSource=null,audioSourceElement=null,audioDestination=null,waveOscillator=null,waveGain=null;
-async function generateMotion(){
- if(!active||!active.image){toast('Upload a PNG, JPG, or WebP design first.');return}
- motionBusy=true;motionError='';motionResult=null;playing=false;render();
- try{
-  const response=await fetch('/api/motion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:motionMode,image:active.image,drawing_mode:studioSettings.drawingMode,detail:studioSettings.detail,smoothness:studioSettings.smoothness,outline_count:studioSettings.outlines,inline_count:studioSettings.inlines,epicycle_count:studioSettings.epicycleCount})});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'The Python image processor could not create a motion trace.');
-  motionResult=data;motionError='';
- }catch(error){motionError=error.message||'Could not reach the Python image processor.'}
- motionSeek=1;motionBusy=false;render();
+// MotionQ Creative Studio — Main Application Shell & State Coordinator
+import { initStorage, saveProject, removeProject, saveBrandKit, removeBrandKit, saveMeta, makeThumbnail } from './js/storage.js';
+import { MOTION_PRESETS, getPresetById, createKeyframesFromPreset } from './js/presets.js';
+import { renderFrame } from './js/engine.js';
+import { renderTimeline, bindTimeline, updateTimelinePlayhead } from './js/timeline.js';
+import { renderComparePanel, bindCompareSlider } from './js/compare.js';
+import { renderDoctorPage } from './js/doctor.js';
+import { renderBrandKitsPage } from './js/brandkit.js';
+import { renderProjectsPage } from './js/projects.js';
+import { renderDirectorPage, renderAssistantChat } from './js/director.js';
+import { renderPresetsPage, renderPresetCompactDrawer } from './js/presets_view.js';
+import {
+  SOCIAL_EXPORT_PRESETS,
+  QUALITY_PROFILES,
+  dimensionsFor,
+  estimateFileSizeMB,
+  renderAndExportVideo,
+  exportStillFrame,
+} from './js/export.js';
+import { esc, safeId, ensureRasterDataUrl, getImageDimensions } from './js/utils.js';
+
+const MASCOT_SRC = '/assets/brand/motionq-mascot.png';
+const LOGO_SRC = '/assets/brand/motionq-logo.png';
+
+const appEl = document.querySelector('#app');
+const modalRoot = document.querySelector('#modal-root');
+
+const DEFAULT_SETTINGS = {
+  duration: 5,
+  intensity: 65,
+  easing: 'easeInOut',
+  aspect: '16:9',
+  resolutionTier: '1080p',
+  fps: 30,
+  format: 'mp4',
+  quality: 'high',
+  background: '#070812',
+  backgroundMode: 'solid',
+  strokeColor: '#3B82F6',
+  accentColor: '#8B5CF6',
+  theme: 'motionq',
+  detail: 7,
+  smoothness: 6,
+  drawingMode: 'both',
+  outlines: 80,
+  inlines: 40,
+  epicycleCount: 128,
+  epicycleOriginalColors: true,
+  epicycleRevealOriginal: false,
+  visibleCircles: true,
+  frequencyOrder: true,
+  outlineShare: 45,
+  hold: 1.5,
+  watermark: '',
+  brandWatermark: false,
+  latexOverlay: false,
+  audioMode: 'silent',
+  pitch: 75,
+  trackPitch: true,
+};
+
+const state = {
+  route: location.pathname,
+  studioTab: 'editor',
+  projects: [],
+  active: null,
+  brandKits: [],
+  activeBrandKitId: null,
+  favoritePresets: ['cinematic-reveal', 'neon-pulse'],
+  folders: ['Samples', 'Client Work', 'Social Reels'],
+  storageMode: 'indexeddb',
+  serverStatus: { gemini: false, motion: true, ffmpeg: true, analysis: true },
+
+  // Engine state
+  presetId: 'cinematic-reveal',
+  motionMode: 'artwork',
+  motionResult: null,
+  motionBusy: false,
+  motionError: '',
+  settings: { ...DEFAULT_SETTINGS },
+  keyframes: createKeyframesFromPreset('cinematic-reveal'),
+  selectedKeyframeId: null,
+  timelineZoom: 1,
+  playing: false,
+  seek: 0.35,
+  historyPast: [],
+  historyFuture: [],
+
+  // Presets & Gallery filters
+  presetFilter: 'All',
+  projectFilter: 'All',
+  projectFolder: 'All Folders',
+  projectQuery: '',
+  projectSort: 'recent',
+  projectView: 'grid',
+
+  // Compare
+  compareMode: 'slider',
+  compareSplit: 50,
+
+  // Doctor
+  doctorBusy: false,
+  doctorError: '',
+  doctorShowSuggestions: true,
+
+  // Brand Kit
+  brandBusy: false,
+  brandError: '',
+  pendingLogoKitId: null,
+
+  // Director & Chat
+  directorGoal: '',
+  directorBusy: false,
+  directorError: '',
+  chosenConceptId: null,
+  chatMessages: [],
+  chatBusy: false,
+
+  // Export
+  exportPresetId: 'yt-video',
+  exportBusy: false,
+  exportProgress: 0,
+  exportLabel: '',
+  exportError: '',
+  exportAbort: null,
+};
+
+let artworkImg = null;
+let bgImg = null;
+let rafId = 0;
+let playStartMs = 0;
+let toastTimer = null;
+
+// Web Audio state
+let audioFile = null;
+let audioFileName = '';
+let audioElement = null;
+let audioContext = null;
+let audioSource = null;
+let audioSourceElement = null;
+let audioDestination = null;
+let waveOscillator = null;
+let waveGain = null;
+
+// Theme initialization
+function initTheme() {
+  const saved = localStorage.getItem('motionq.theme') || 'dark';
+  document.documentElement.dataset.theme = saved;
 }
-function studioPage(){
- const line=motionMode==='line-art',canvasContent=motionResult?'<canvas id="motion-canvas"></canvas>':'<div class="asset-wrap">'+image()+'</div>';
- const common='<div class="range-row"><span>Total duration</span><output id="duration-out">'+studioSettings.duration+' sec</output></div><input type="range" min="2" max="60" value="'+studioSettings.duration+'" data-studio="duration"><label class="control-label">Background</label><select class="select" id="bg-mode"><option value="solid">Solid colour</option><option value="image">Background picture</option></select><div class="background-controls"><label class="stroke-picker">Stroke colour <input id="stroke-color" type="color" value="'+studioSettings.strokeColor+'"></label><input id="bg-color" type="color" value="'+studioSettings.background+'"><button class="btn btn-quiet btn-small" data-action="background-upload">Choose picture</button></div><label class="control-label">Canvas ratio</label><select id="aspect-select" class="select"><option value="16:9">16:9 Landscape</option><option value="1:1">1:1 Square</option><option value="9:16">9:16 Vertical reel</option></select>';
- const drawing=line?'<label class="control-label">Stroke drawing mode</label><select id="drawing-mode" class="select"><option value="outline">Outline</option><option value="inline">Inline</option><option value="both" selected>Both</option></select><div class="range-row"><span>Interior detail</span><output id="detail-out">'+studioSettings.detail+'</output></div><input type="range" min="1" max="10" value="'+studioSettings.detail+'" data-studio="detail"><div class="range-row"><span>Smoothness</span><output id="smoothness-out">'+studioSettings.smoothness+'</output></div><input type="range" min="1" max="10" value="'+studioSettings.smoothness+'" data-studio="smoothness"><div class="range-pair"><label>Outline paths<input type="range" min="10" max="160" step="10" value="'+studioSettings.outlines+'" data-studio="outlines"></label><label>Inline paths<input type="range" min="10" max="120" step="10" value="'+studioSettings.inlines+'" data-studio="inlines"></label></div>':'<div class="range-row"><span>Fourier circles</span><output>'+studioSettings.epicycleCount+'</output></div><input type="range" min="8" max="128" step="8" value="'+studioSettings.epicycleCount+'" data-studio="epicycleCount"><label class="check-row"><input type="checkbox" id="visible-circles" checked> Visible circles</label>';
- return nav()+'<main class="app-shell"><div class="shell"><div class="page-head"><div><span class="eyebrow">MOTIONQ / MOTION STUDIO</span><h1>Give it a new <span class="gradient-text">dimension.</span></h1><p>Create a reel from a logo, poster, flyer, banner, or any graphic.</p></div><button class="btn btn-primary btn-small" data-action="export">Export reel ↗</button></div><div class="workspace-grid"><section class="panel canvas-panel"><div class="canvas-top"><span class="panel-title">Live motion preview</span><span class="badge">'+(motionResult?(line?'PYTHON · DRAWING':'FOURIER · EPICYCLES'):'READY')+'</span></div><div class="canvas-area" id="studio-canvas">'+canvasContent+'</div><div class="canvas-actions"><button class="btn btn-quiet btn-small" data-action="upload">'+(active&&active.image?'Replace design':'Upload design')+'</button><button class="btn btn-primary btn-small" data-action="play" '+(!motionResult?'disabled':'')+'>'+(playing?'Pause':'▶ Preview')+'</button><button class="btn btn-quiet btn-small" data-action="reset-play">↺ Reset</button></div><div class="timeline"><div class="timeline-head"><span>ANIMATION TIMELINE</span><span id="timeline-duration">'+studioSettings.duration+'s · 30 fps</span></div><input aria-label="Seek timeline" id="timeline-seek" type="range" min="0" max="1000" value="1000"><div class="timeline-track"><span class="track-label">Artwork</span><i class="track-clip"></i></div><div class="timeline-track"><span class="track-label">'+(line?'Pen strokes':'Epicycle trace')+'</span><i class="track-clip"></i></div><div class="timeline-track"><span class="track-label">Audio</span><i class="track-clip"></i></div></div></section><aside class="side-stack"><section class="panel"><div class="panel-title">Transformation</div><select id="motion-mode" class="select"><option value="line-art" '+(line?'selected':'')+'>Option 1 · Photo → drawing</option><option value="epicycles" '+(!line?'selected':'')+'>Option 2 · Fourier epicycles</option><option disabled>Option 3 · Pro Version Feature</option></select><button class="btn btn-primary btn-small" data-action="generate-motion" style="width:100%;margin-top:12px" '+(motionBusy?'disabled':'')+'>'+(motionBusy?'Processing…':'Generate motion ↗')+'</button><p class="muted studio-hint">Python processing · upload transparent or high contrast artwork for best traces.</p></section><section class="panel"><div class="panel-title">Multi-stroke & reel settings</div>'+drawing+common+'<label class="control-label">Export resolution</label><select class="select" id="export-resolution"><option value="1920x1080">1920×1080 Landscape</option><option value="1080x1920" selected>1080×1920 Vertical Reel</option><option value="1080x1080">1080×1080 Square</option></select><label class="control-label">Frame rate</label><select class="select" id="export-fps"><option>24 fps</option><option selected>30 fps</option><option>60 fps</option></select><label class="control-label" for="export-format">Format</label><select class="select" id="export-format"><option value="webm">WebM</option><option value="mp4">MP4 · H.264 + AAC</option></select><p class="muted studio-hint">MP4 encoding runs through the local FFmpeg renderer.</p><button class="btn btn-quiet btn-small" data-action="export-frame" style="width:100%;margin-top:12px">Export PNG card</button></section><section class="panel"><div class="panel-title">Mathematical sonification & audio</div><div class="audio-mode-row"><button class="filter-chip" data-action="audio-mode" data-value="wave">Active Wavetable</button><button class="filter-chip" data-action="audio-upload">Upload Track</button><button class="filter-chip" data-action="audio-mode" data-value="silent">Silent Video</button></div><label class="control-label">Fundamental pitch <output id="pitch-out">'+studioSettings.pitch+' Hz</output></label><input type="range" min="40" max="440" value="'+studioSettings.pitch+'" data-studio="pitch"><label class="check-row"><input id="track-pitch" type="checkbox" checked> Enable ambient tracer pitch tracking</label><p id="audio-status" class="muted studio-hint">'+(audioFileName||'Wavetable ready · audio plays during preview')+'</p></section><section class="panel"><div class="panel-title">Watermark & colour theme</div><input id="watermark" class="text-input" placeholder="@creator (optional)" value="'+esc(studioSettings.watermark||'')+'"><label class="check-row"><input type="checkbox" id="frequency-order" checked> Frequency ordering</label><label class="check-row"><input type="checkbox" id="latex-overlay"> Typeset LaTeX math overlay</label><label class="check-row"><input type="checkbox" id="lanczos" checked> Lanczos anti-aliasing</label><label class="check-row"><input type="checkbox" id="brand-watermark"> Brand watermark</label><div class="range-row"><span>Outline share</span><output id="outlineShare-out">45%</output></div><input type="range" min="0" max="100" value="45" data-studio="outlineShare"><div class="range-row"><span>Hold & glow</span><output id="hold-out">1.5s</output></div><input type="range" min="0" max="5" step=".1" value="1.5" data-studio="hold"><label class="control-label">Stroke theme</label><select class="select" id="color-theme"><option value="reference">Coral outline · teal inline</option><option value="motionq">MotionQ neon</option><option value="mono">Monochrome</option><option value="custom">Custom stroke</option></select></section></aside></div></div></main>'+footer()
-}
-function drawMotionCanvas(){
- const canvas=document.querySelector('#motion-canvas');if(!canvas||!motionResult)return;
- if(motionRaf)cancelAnimationFrame(motionRaf);
- const rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);
- canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));
- const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
- const w=rect.width,h=rect.height,started=motionStartedAt||performance.now();
- function frame(){
-  ctx.clearRect(0,0,w,h);ctx.fillStyle=studioSettings.background||'#080912';ctx.fillRect(0,0,w,h);
-  if(studioSettings.backgroundMode==='image'&&studioBackgroundImage?.complete&&studioBackgroundImage.naturalWidth){const s=Math.max(w/studioBackgroundImage.naturalWidth,h/studioBackgroundImage.naturalHeight),bw=studioBackgroundImage.naturalWidth*s,bh=studioBackgroundImage.naturalHeight*s;ctx.save();ctx.globalAlpha=.82;ctx.drawImage(studioBackgroundImage,(w-bw)/2,(h-bh)/2,bw,bh);ctx.restore()}
-  const glow=ctx.createRadialGradient(w/2,h/2,5,w/2,h/2,Math.max(w,h)*.65);glow.addColorStop(0,'#7153d525');glow.addColorStop(1,'#00000000');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-  const cycleDuration=studioSettings.duration*1000,elapsed=playing?(performance.now()-started):motionSeek*cycleDuration,progress=(elapsed%cycleDuration)/cycleDuration;
-  if(motionResult.mode==='line-art'){
-   const scale=Math.min(w/(motionResult.width||1),h/(motionResult.height||1))*.82,ox=(w-(motionResult.width||1)*scale)/2,oy=(h-(motionResult.height||1)*scale)/2;
-   const paths=motionResult.paths||[],outlinePaths=motionResult.outlines||0,outlineTotal=paths.slice(0,outlinePaths).reduce((n,p)=>n+p.length,0),inlineTotal=paths.slice(outlinePaths).reduce((n,p)=>n+p.length,0),total=outlineTotal+inlineTotal,drawProgress=Math.min(1,progress/Math.max(.05,1-studioSettings.hold/studioSettings.duration)),share=studioSettings.outlineShare/100,limit=Math.floor(drawProgress<share?outlineTotal*(drawProgress/Math.max(.01,share)):outlineTotal+inlineTotal*((drawProgress-share)/Math.max(.01,1-share)));let drawn=0;
-   ctx.lineWidth=Math.max(1,Math.min(w,h)/430);ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowBlur=6;
-   for(let pathIndex=0;pathIndex<paths.length;pathIndex++){const path=paths[pathIndex];if(drawn>=limit)break;ctx.strokeStyle=studioSettings.theme==='reference'?(pathIndex<(motionResult.outlines||0)?'#ff805e':'#70d8ca'):studioSettings.strokeColor;ctx.shadowColor=ctx.strokeStyle;const count=Math.min(path.length,limit-drawn);if(count<2){drawn+=path.length;continue}ctx.beginPath();ctx.moveTo(ox+path[0][0]*motionResult.width*scale,oy+path[0][1]*motionResult.height*scale);for(let i=1;i<count;i++)ctx.lineTo(ox+path[i][0]*motionResult.width*scale,oy+path[i][1]*motionResult.height*scale);ctx.stroke();if(playing&&drawn+count>=limit){const point=path[count-1];ctx.beginPath();ctx.arc(ox+point[0]*motionResult.width*scale,oy+point[1]*motionResult.height*scale,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill()}drawn+=path.length}
-   ctx.shadowBlur=0;
-  }else{
-   const terms=(motionResult.terms||[]).slice(0,studioSettings.epicycleCount);if(studioSettings.frequencyOrder)terms.sort((a,b)=>Math.abs(a.frequency)-Math.abs(b.frequency));const intensity=studioSettings.intensity,unit=Math.min(w,h)*(.78+intensity/100*.5),cycle=(elapsed%cycleDuration)/cycleDuration;let x=w/2,y=h/2;
-   ctx.lineWidth=1;
-   for(let i=0;i<terms.length;i++){const term=terms[i],a=term.amplitude*unit,angle=2*Math.PI*term.frequency*cycle+term.phase,nx=x+a*Math.cos(angle),ny=y+a*Math.sin(angle);if(studioSettings.visibleCircles){ctx.beginPath();ctx.arc(x,y,a,0,Math.PI*2);ctx.strokeStyle=i<3?'#68e2d488':'#9476ff40';ctx.stroke()}ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(nx,ny);ctx.strokeStyle=i<3?'#91efe3':'#aa8dff';ctx.stroke();x=nx;y=ny}
-   if(playing){motionTrail.push([x,y]);if(motionTrail.length>1000)motionTrail.shift()}
-   if(motionTrail.length>1){ctx.beginPath();ctx.moveTo(...motionTrail[0]);motionTrail.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.strokeStyle='#fb6dab';ctx.lineWidth=2;ctx.shadowColor='#e943aa';ctx.shadowBlur=8;ctx.stroke();ctx.shadowBlur=0}
-   ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+initTheme();
+
+function toast(message) {
+  let el = document.querySelector('.toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'toast';
+    document.body.appendChild(el);
   }
-  if(waveOscillator&&studioSettings.trackPitch)waveOscillator.frequency.value=studioSettings.pitch*(1+Math.sin(progress*2*Math.PI)*.1);const seek=document.querySelector('#timeline-seek');if(seek&&playing)seek.value=Math.round(progress*1000);if(studioSettings.watermark||studioSettings.brandWatermark||studioSettings.latexOverlay){ctx.save();ctx.font='11px sans-serif';ctx.fillStyle='#ffffffaa';if(studioSettings.watermark)ctx.fillText(studioSettings.watermark,18,h-18);if(studioSettings.brandWatermark){ctx.font='bold 10px sans-serif';ctx.fillText('MOTIONQ',18,22)}if(studioSettings.latexOverlay&&motionResult.mode==='epicycles')ctx.fillText('f(t) = Σ cₙ eⁱⁿᵗ',18,h-36);ctx.restore()}if(playing)motionRaf=requestAnimationFrame(frame)
- }
- frame()
-}
-async function startStudioAudio(){
- if(studioSettings.audioMode==='silent')return;
- try{audioContext=audioContext||new AudioContext();if(audioContext.state==='suspended')await audioContext.resume();audioDestination=audioContext.createMediaStreamDestination();if(studioSettings.audioMode==='upload'&&audioElement){if(audioSourceElement!==audioElement){audioSource=audioContext.createMediaElementSource(audioElement);audioSourceElement=audioElement;audioSource.connect(audioContext.destination)}audioSource.connect(audioDestination);audioElement.currentTime=0;await audioElement.play();return}waveOscillator=audioContext.createOscillator();waveGain=audioContext.createGain();const real=new Float32Array([0,.7,.25,.1,.04,.02]),imag=new Float32Array(real.length);waveOscillator.setPeriodicWave(audioContext.createPeriodicWave(real,imag));waveOscillator.frequency.value=studioSettings.pitch;waveGain.gain.value=.075;waveOscillator.connect(waveGain);waveGain.connect(audioContext.destination);waveGain.connect(audioDestination);waveOscillator.start()}catch(e){toast('Audio preview is unavailable in this browser.')}
-}
-function stopStudioAudio(){try{audioElement?.pause();waveOscillator?.stop();audioDestination?.stream.getTracks().forEach(t=>t.stop())}catch{}waveOscillator=null;waveGain=null;audioDestination=null}
-app.addEventListener('input',e=>{const el=e.target;if(el.matches('[data-studio]')){const key=el.dataset.studio,val=Number(el.value);studioSettings[key]=val;const out=document.querySelector('#'+key+'-out');if(out)out.textContent=key==='duration'?val+' sec':key==='intensity'||key==='outlineShare'?val+'%':key==='pitch'?val+' Hz':key==='hold'?val+' sec':val;if(key==='pitch'&&waveOscillator)waveOscillator.frequency.value=val;const duration=document.querySelector('.timeline-head span:last-child');if(duration)duration.textContent=val+' sec · 30 fps';if(motionResult&&key==='epicycleCount')drawMotionCanvas();return}if(el.id==='bg-color'){studioSettings.background=el.value;drawMotionCanvas()}if(el.id==='stroke-color'){studioSettings.strokeColor=el.value;studioSettings.theme='custom';const theme=document.querySelector('#color-theme');if(theme)theme.value='custom';drawMotionCanvas()}});
-app.addEventListener('change',e=>{const el=e.target;if(el.id==='drawing-mode'){studioSettings.drawingMode=el.value;motionResult=null;render()}else if(el.id==='bg-mode'){studioSettings.backgroundMode=el.value;drawMotionCanvas()}else if(el.id==='visible-circles'){studioSettings.visibleCircles=el.checked;drawMotionCanvas()}else if(el.id==='watermark'){studioSettings.watermark=el.value;drawMotionCanvas()}else if(el.id==='export-fps'){studioSettings.fps=parseInt(el.value,10)||30}else if(el.id==='export-resolution'){studioSettings.resolution=el.value}else if(el.id==='frequency-order'){studioSettings.frequencyOrder=el.checked}});
-app.addEventListener('change',e=>{const el=e.target;if(el.id==='timeline-seek'&&motionResult){if(playing){motionSeek=((performance.now()-motionStartedAt)/(studioSettings.duration*1000))%1;playing=false;stopStudioAudio()}motionSeek=Number(el.value)/1000;drawMotionCanvas()}if(el.id==='color-theme'){studioSettings.theme=el.value;if(el.value==='motionq')studioSettings.strokeColor='#8b5cf6';else if(el.value==='mono')studioSettings.strokeColor='#f8fafc';else studioSettings.strokeColor='#ff805e';if(el.value==='reference')studioSettings.theme='reference';const c=document.querySelector('#stroke-color');if(c)c.value=studioSettings.strokeColor;drawMotionCanvas()}if(el.id==='track-pitch')studioSettings.trackPitch=el.checked;if(el.id==='latex-overlay')studioSettings.latexOverlay=el.checked;if(el.id==='lanczos')studioSettings.lanczos=el.checked;if(el.id==='brand-watermark'){studioSettings.brandWatermark=el.checked;drawMotionCanvas()}});
-document.querySelector('#audio-input').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;if(!f.type.startsWith('audio/')){toast('Choose an audio file.');return}if(audioElement){audioElement.pause();URL.revokeObjectURL(audioElement.src)}audioFile=f;audioFileName=f.name;audioElement=new Audio(URL.createObjectURL(f));audioElement.loop=true;studioSettings.audioMode='upload';render();toast('Audio track ready for preview and export.')});
-document.querySelector('#background-input').addEventListener('change',e=>{const el=e.target,f=el.files&&el.files[0];el.value='';if(!f)return;if(f.size>20*1024*1024||!['image/png','image/jpeg','image/webp'].includes(f.type)){toast('Choose a PNG, JPG, or WebP background under 20 MB.');return}const reader=new FileReader();reader.onload=()=>{studioBackgroundImage=new Image();studioBackgroundImage.onload=()=>{studioSettings.backgroundMode='image';render()};studioBackgroundImage.src=reader.result};reader.readAsDataURL(f)});
-const imageOnlyExport=exportWebm;
-function exportStill(){const c=document.querySelector('#motion-canvas');if(!c){toast('Generate a motion preview before exporting a PNG.');return}c.toBlob(blob=>{if(!blob){toast('Could not export this canvas frame.');return}const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=(active?.name||'motionq-frame').replace(/[^\w-]+/g,'-')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png')}
-exportWebm=async function(){
- const source=document.querySelector('#motion-canvas');if(!motionResult||!source){toast('Generate a motion preview before exporting.');return}if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){toast('WebM recording is not supported in this browser.');return}
- const [w,h]=(document.querySelector('#export-resolution')?.value||studioSettings.resolution||'1080x1920').split('x').map(Number),fps=parseInt(document.querySelector('#export-fps')?.value,10)||studioSettings.fps||30,duration=studioSettings.duration,format=document.querySelector('#export-format')?.value||'webm';
- const output=document.createElement('canvas');output.width=w;output.height=h;const ctx=output.getContext('2d',{alpha:false}),stream=output.captureStream(fps);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality=studioSettings.lanczos?'high':'medium';if(playing)stopStudioAudio();playing=true;motionStartedAt=performance.now();motionTrail=[];render();await startStudioAudio();audioDestination?.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
- const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')?'video/webm;codecs=vp9,opus':'video/webm',chunks=[];let ended=false;const recorder=new MediaRecorder(stream,{mimeType:mime});recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{clearInterval(timer);playing=false;stopStudioAudio();let file=new Blob(chunks,{type:'video/webm'}),extension='webm';if(format==='mp4'){toast('Encoding MP4 with FFmpeg…');try{const response=await fetch('/api/export/mp4',{method:'POST',headers:{'Content-Type':'video/webm'},body:file});if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.error||'The MP4 renderer failed.')}file=await response.blob();extension='mp4'}catch(error){toast(error.message||'MP4 export failed.');return}}const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=(active?.name||'motionq-reel').replace(/[^\w-]+/g,'-')+'.'+extension;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Motion reel exported as '+extension.toUpperCase()+'.')};recorder.start(250);
- const timer=setInterval(()=>{if(ended)return;ctx.clearRect(0,0,w,h);ctx.fillStyle=studioSettings.background;ctx.fillRect(0,0,w,h);const scale=Math.min(w/source.width,h/source.height),dw=source.width*scale,dh=source.height*scale;ctx.drawImage(source,(w-dw)/2,(h-dh)/2,dw,dh);if(studioSettings.watermark){ctx.fillStyle='rgba(255,255,255,.8)';ctx.font=Math.max(18,w*.018)+'px sans-serif';ctx.fillText(studioSettings.watermark,w*.04,h*.95)}if(studioSettings.brandWatermark){ctx.fillStyle='rgba(255,255,255,.84)';ctx.font='bold '+Math.max(15,w*.016)+'px sans-serif';ctx.fillText('MOTIONQ',w*.04,h*.06)}if(studioSettings.latexOverlay&&motionResult.mode==='epicycles'){ctx.fillStyle='rgba(255,255,255,.78)';ctx.font=Math.max(14,w*.014)+'px serif';ctx.fillText('f(t) = Σ cₙ eⁱⁿᵗ',w*.04,h*.91)}},1000/fps);setTimeout(()=>{ended=true;if(recorder.state!=='inactive')recorder.stop()},duration*1000);
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
 }
 
-async function runCritique(){
- if(!active||!active.image){toast('Upload a PNG, JPG, or WebP design first.');return}
- const category=document.querySelector('#critique-category')?.value||'graphic design';
- const audience=document.querySelector('#critique-audience')?.value||'';
- critiqueBusy=true;critiqueError='';render();
- try{
-  const response=await fetch('/api/critique',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:active.image,category:category,audience:audience})});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Gemini could not analyse this image.');
-  active.critique=data;persist();critiqueError='';
- }catch(error){critiqueError=error.message||'Could not reach Gemini. Check the server and try again.'}
- critiqueBusy=false;render();
+function showConfirmModal(title, message, onConfirm, confirmLabel = 'Delete') {
+  modalRoot.innerHTML = `
+    <div class="modal-backdrop" id="modal-backdrop">
+      <div class="modal-card" role="dialog" aria-modal="true">
+        <h3>${esc(title)}</h3>
+        <p>${esc(message)}</p>
+        <div class="btn-group" style="justify-content:flex-end">
+          <button class="btn btn-quiet btn-small" id="modal-cancel">Cancel</button>
+          <button class="btn btn-danger btn-small" id="modal-ok">${esc(confirmLabel)}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  const close = () => { modalRoot.innerHTML = ''; };
+  modalRoot.querySelector('#modal-cancel').onclick = close;
+  modalRoot.querySelector('#modal-backdrop').onclick = (e) => { if (e.target.id === 'modal-backdrop') close(); };
+  modalRoot.querySelector('#modal-ok').onclick = () => { close(); onConfirm(); };
 }
-function criticPage(){
- const result=active&&active.critique;
- const scoreBlock=critiqueBusy?'<div class="empty-analysis"><span class="spinner"></span><strong>Gemini is reading your design…</strong><p>Checking hierarchy, contrast, composition, and clarity.</p></div>':result?'<div class="score-feature"><div class="score-big gradient-text">'+esc(result.score)+'<span style="font-size:18px">/100</span></div><div class="score-note"><strong style="color:var(--text)">Your design, right now.</strong><br>'+esc(result.summary)+'</div><span class="badge" style="margin-left:auto">GEMINI</span></div>':'<div class="empty-analysis"><div class="upload-glyph">✳</div><strong>Your score appears here.</strong><p>Upload a design, then ask Gemini for one prioritized improvement.</p></div>';
- const suggestion=result?'<section class="panel suggestion-panel"><div class="suggestion-header"><span class="eyebrow">ONE THING TO TRY</span><span class="badge">'+esc(result.suggestion.priority)+'</span></div><h2>'+esc(result.suggestion.title)+'</h2><p>'+esc(result.suggestion.why)+'</p><div class="action-callout"><strong>Try this</strong><span>'+esc(result.suggestion.action)+'</span></div></section>':'<section class="panel suggestion-panel"><div class="suggestion-header"><span class="eyebrow">ONE THING TO TRY</span><span class="badge">PRIORITIZED</span></div><h2>Your next useful move.</h2><p>Gemini will choose one focused suggestion from the uploaded design, with a reason and a concrete action.</p></section>';
- return nav()+'<main class="app-shell"><div class="shell"><div class="page-head"><div><span class="eyebrow">MOTIONQ / DESIGN CRITIC</span><h1>See your design <span class="gradient-text">clearly.</span></h1><p>A current score and one focused suggestion, powered by Gemini.</p></div><button class="btn btn-primary btn-small" data-action="analyse" '+(critiqueBusy?'disabled':'')+'>'+ (critiqueBusy?'Analysing…':result?'↻ Re-analyse':'✳ Analyse design')+'</button></div><div class="workspace-grid"><section class="panel"><div class="canvas-top"><span class="panel-title">Your design</span><button class="btn btn-quiet btn-small" data-action="upload">'+(active&&active.image?'Replace asset':'Upload design')+'</button></div><div class="canvas-area" style="min-height:340px">'+image()+'</div><div class="analysis-result">'+scoreBlock+'</div></section><aside class="side-stack"><section class="panel"><div class="panel-title">Design context</div><label class="control-label" for="critique-category">What are you making?</label><select class="select" id="critique-category"><option>Poster</option><option>Social post</option><option>Logo</option><option>Flyer</option><option>Packaging</option><option>Banner</option></select><label class="control-label" for="critique-audience">Who is it for? <span class="muted">(optional)</span></label><input class="text-input" id="critique-audience" placeholder="e.g. independent music fans"><button class="btn btn-primary btn-small" style="width:100%;margin-top:15px" data-action="analyse" '+(critiqueBusy?'disabled':'')+'>'+(critiqueBusy?'Analysing…':result?'Re-run critique':'Get my score + suggestion')+'</button></section>'+suggestion+(critiqueError?'<div class="error-notice" role="alert"><strong>Critique unavailable.</strong> '+esc(critiqueError)+'</div>':'')+'<div class="mode-notice"><strong>AI guidance, not a verdict.</strong> The score is an estimate for this design and is not an objective measure of artistic quality. Your image is sent to Gemini for analysis.</div></aside></div></div></main>'+footer()
+
+function showPromptModal(title, placeholder, initialValue, onSubmit) {
+  modalRoot.innerHTML = `
+    <div class="modal-backdrop" id="modal-backdrop">
+      <form class="modal-card" id="modal-form" role="dialog" aria-modal="true">
+        <h3>${esc(title)}</h3>
+        <input class="text-input" id="modal-input" placeholder="${esc(placeholder)}" value="${esc(initialValue || '')}" required />
+        <div class="btn-group" style="justify-content:flex-end">
+          <button type="button" class="btn btn-quiet btn-small" id="modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-small">Save</button>
+        </div>
+      </form>
+    </div>
+  `;
+  const close = () => { modalRoot.innerHTML = ''; };
+  const input = modalRoot.querySelector('#modal-input');
+  input.focus();
+  input.select();
+  modalRoot.querySelector('#modal-cancel').onclick = close;
+  modalRoot.querySelector('#modal-backdrop').onclick = (e) => { if (e.target.id === 'modal-backdrop') close(); };
+  modalRoot.querySelector('#modal-form').onsubmit = (e) => {
+    e.preventDefault();
+    const val = input.value.trim();
+    close();
+    if (val) onSubmit(val);
+  };
 }
-critic=criticPage;
-studio=studioPage;
-window.addEventListener('popstate',()=>{route=location.pathname;render()});
-render();
+
+function syncArtworkImage() {
+  const src = state.active?.image || null;
+  if (!src) {
+    artworkImg = null;
+    return;
+  }
+  if (artworkImg && artworkImg.datasetSrc === src) return;
+  const img = new Image();
+  img.datasetSrc = src;
+  img.onload = () => {
+    renderCanvasesOnce();
+    if (state.active && !state.active.imageMeta) {
+      state.active.imageMeta = { width: img.naturalWidth, height: img.naturalHeight };
+      saveProject(state.active);
+    }
+  };
+  img.src = src;
+  artworkImg = img;
+}
+
+function pushUndoSnapshot() {
+  const snap = JSON.stringify({
+    presetId: state.presetId,
+    keyframes: state.keyframes,
+    settings: state.settings,
+  });
+  state.historyPast.push(snap);
+  if (state.historyPast.length > 40) state.historyPast.shift();
+  state.historyFuture = [];
+}
+
+function applySnapshot(snapJson) {
+  try {
+    const snap = JSON.parse(snapJson);
+    state.presetId = snap.presetId;
+    state.keyframes = snap.keyframes;
+    state.settings = snap.settings;
+    state.selectedKeyframeId = state.keyframes[0]?.id || null;
+    persistActiveProjectState();
+    render();
+  } catch {}
+}
+
+function getEngineRenderState() {
+  return {
+    settings: state.settings,
+    preset: getPresetById(state.presetId),
+    keyframes: state.keyframes,
+    artworkImage: artworkImg,
+    backgroundImage: bgImg,
+    motionResult: state.motionResult,
+    motionMode: state.motionMode,
+  };
+}
+
+function renderCanvasTo(canvasId, progress) {
+  const canvas = document.querySelector(`#${canvasId}`);
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(rect.width * dpr));
+  const h = Math.max(1, Math.round(rect.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  renderFrame(ctx, rect.width, rect.height, progress, getEngineRenderState());
+}
+
+function renderCanvasesOnce() {
+  renderCanvasTo('motion-canvas', state.seek);
+  renderCanvasTo('compare-canvas', state.seek);
+  renderCanvasTo('export-preview-canvas', state.seek);
+}
+
+function stopPlaybackLoop() {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+}
+
+function startPlaybackLoop() {
+  stopPlaybackLoop();
+  const durMs = Math.max(500, (Number(state.settings.duration) || 5) * 1000);
+  playStartMs = performance.now() - state.seek * durMs;
+
+  const tick = () => {
+    if (!state.playing) return;
+    const elapsed = performance.now() - playStartMs;
+    state.seek = ((elapsed % durMs) / durMs);
+    renderCanvasesOnce();
+    updateTimelinePlayhead(state.seek, state.settings.duration, state.settings.fps);
+    if (waveOscillator && state.settings.trackPitch) {
+      waveOscillator.frequency.value = state.settings.pitch * (1 + Math.sin(state.seek * Math.PI * 2) * 0.12);
+    }
+    rafId = requestAnimationFrame(tick);
+  };
+  rafId = requestAnimationFrame(tick);
+}
+
+async function startStudioAudio() {
+  if (state.settings.audioMode === 'silent') return;
+  try {
+    audioContext = audioContext || new AudioContext();
+    if (audioContext.state === 'suspended') await audioContext.resume();
+    audioDestination = audioContext.createMediaStreamDestination();
+    if (state.settings.audioMode === 'upload' && audioElement) {
+      if (audioSourceElement !== audioElement) {
+        audioSource = audioContext.createMediaElementSource(audioElement);
+        audioSourceElement = audioElement;
+        audioSource.connect(audioContext.destination);
+      }
+      audioSource.connect(audioDestination);
+      audioElement.currentTime = 0;
+      await audioElement.play();
+      return;
+    }
+    waveOscillator = audioContext.createOscillator();
+    waveGain = audioContext.createGain();
+    const real = new Float32Array([0, 0.7, 0.25, 0.1, 0.04, 0.02]);
+    waveOscillator.setPeriodicWave(audioContext.createPeriodicWave(real, new Float32Array(real.length)));
+    waveOscillator.frequency.value = state.settings.pitch;
+    waveGain.gain.value = 0.065;
+    waveOscillator.connect(waveGain);
+    waveGain.connect(audioContext.destination);
+    waveGain.connect(audioDestination);
+    waveOscillator.start();
+  } catch {
+    toast('Audio preview is unavailable in this browser.');
+  }
+}
+
+function stopStudioAudio() {
+  try {
+    audioElement?.pause();
+    waveOscillator?.stop();
+    audioDestination?.stream.getTracks().forEach((t) => t.stop());
+  } catch {}
+  waveOscillator = null;
+  waveGain = null;
+  audioDestination = null;
+}
+
+function applyPresetById(presetId, { resetColors = true, saveHistory = true } = {}) {
+  const p = getPresetById(presetId);
+  if (saveHistory) pushUndoSnapshot();
+  state.presetId = p.id;
+  state.keyframes = createKeyframesFromPreset(p.id);
+  state.selectedKeyframeId = state.keyframes[0]?.id || null;
+  state.settings.duration = p.duration;
+  state.settings.intensity = p.intensity;
+  state.settings.easing = p.easing;
+  if (resetColors) {
+    state.settings.background = p.background;
+    state.settings.strokeColor = p.strokeColor;
+    state.settings.accentColor = p.accentColor;
+    state.settings.theme = p.strokeTheme || 'motionq';
+  }
+  state.seek = 0;
+  persistActiveProjectState();
+}
+
+async function persistActiveProjectState() {
+  if (!state.active) return;
+  state.active.presetId = state.presetId;
+  state.active.motionMode = state.motionMode;
+  state.active.studioSettings = { ...state.settings };
+  state.active.keyframes = state.keyframes.map((k) => ({ ...k }));
+  const saved = await saveProject(state.active);
+  const idx = state.projects.findIndex((p) => p.id === saved.id);
+  if (idx >= 0) state.projects[idx] = saved;
+}
+
+function loadProjectIntoStudio(project) {
+  state.active = project;
+  state.motionResult = null;
+  state.presetId = project.presetId || 'cinematic-reveal';
+  state.motionMode = project.motionMode || 'artwork';
+  state.settings = { ...DEFAULT_SETTINGS, ...(project.studioSettings || {}) };
+  state.keyframes = Array.isArray(project.keyframes) && project.keyframes.length
+    ? project.keyframes.map((k) => ({ ...k }))
+    : createKeyframesFromPreset(state.presetId);
+  state.selectedKeyframeId = state.keyframes[0]?.id || null;
+  state.historyPast = [];
+  state.historyFuture = [];
+  syncArtworkImage();
+}
+
+function navLink(path, label) {
+  const active = path === '/' ? state.route === '/' : state.route === path || (path === '/design-critic' && state.route === '/doctor');
+  return `<a href="${path}" data-route="${path}" class="${active ? 'active' : ''}">${label}</a>`;
+}
+
+function renderNav() {
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  return `
+    <nav class="topnav">
+      <a class="brand" href="/" data-route="/"><img class="brand-mark" src="${LOGO_SRC}" alt="MotionQ logo"><span>motion<span class="gradient-text">Q</span></span></a>
+      <div class="nav-links">
+        ${navLink('/', 'Home')}
+        ${navLink('/studio', 'Studio')}
+        ${navLink('/presets', 'Presets')}
+        ${navLink('/director', 'Director')}
+        ${navLink('/design-critic', 'Doctor')}
+        ${navLink('/projects', 'Projects')}
+        ${navLink('/brand-kits', 'Brands')}
+      </div>
+      <div class="nav-actions">
+        <button class="icon-btn" aria-label="Switch theme" data-action="theme">${isDark ? '☼' : '☾'}</button>
+        <a class="btn btn-cta" href="/director" data-route="/director">AI Director ↗</a>
+        <button class="menu-btn" aria-label="Open navigation" data-action="menu">☰</button>
+      </div>
+    </nav>
+    <div class="mobile-nav" id="mobile-nav">
+      ${navLink('/', 'Home')}
+      ${navLink('/studio', 'Studio')}
+      ${navLink('/presets', 'Presets')}
+      ${navLink('/director', 'AI Director')}
+      ${navLink('/design-critic', 'Design Doctor')}
+      ${navLink('/compare', 'Before & After')}
+      ${navLink('/projects', 'My Projects')}
+      ${navLink('/brand-kits', 'Brand Kits')}
+    </div>
+  `;
+}
+
+function renderFooter() {
+  return `
+    <footer class="footer">
+      <div class="shell footer-inner">
+        <a class="brand" href="/" data-route="/"><img class="brand-mark" src="${LOGO_SRC}" alt=""><span>motion<span class="gradient-text">Q</span></span></a>
+        <span>Your designs deserve to move.</span>
+        <div class="footer-links">
+          <a href="/studio" data-route="/studio">Studio</a>
+          <a href="/presets" data-route="/presets">Presets</a>
+          <a href="/director" data-route="/director">Director</a>
+          <a href="/design-critic" data-route="/design-critic">Doctor</a>
+          <a href="/brand-kits" data-route="/brand-kits">Brand Kits</a>
+          <a href="/about" data-route="/about">About</a>
+        </div>
+      </div>
+    </footer>
+  `;
+}
+
+function renderHomePage() {
+  return `
+    <main>
+      <section class="hero">
+        <div class="hero-grid"></div>
+        <div class="hero-content">
+          <div class="hero-kicker"><i class="pulse"></i> AI-POWERED CREATIVE STUDIO</div>
+          <h1>Your designs<br>deserve to <span class="gradient-text">move.</span></h1>
+          <p class="hero-sub">Analyse, improve, animate, edit, brand, and export static artwork inside one intelligent motion graphics studio.</p>
+          <div class="hero-actions">
+            <a href="/director" data-route="/director" class="btn btn-primary">✦ Launch AI Director ↗</a>
+            <a href="/studio" data-route="/studio" class="btn btn-quiet">Open Motion Studio</a>
+          </div>
+          <div class="mascot-wrap hero-mascot"><img src="${MASCOT_SRC}" alt="MotionQ mascot waving" fetchpriority="high"></div>
+        </div>
+        <div class="hero-explore" aria-hidden="true">Explore MotionQ <span>↓</span></div>
+      </section>
+
+      <section class="section">
+        <div class="shell">
+          <div class="story-panel">
+            <div class="story-copy">
+              <span class="eyebrow">01 — THE BEGINNING</span>
+              <h2>Static is only<br>the <span class="gradient-text">starting point.</span></h2>
+              <p>Upload a logo, poster, banner, or product shot. MotionQ measures its palette, contrast, and composition, directs three distinct concepts, and animates it live in your browser.</p>
+              <a href="/design-critic" data-route="/design-critic" class="btn btn-quiet btn-small" style="align-self:flex-start;margin-top:12px">Try AI Design Doctor ↗</a>
+            </div>
+            <div class="poster-stage">
+              <div class="orbit"></div>
+              <div class="float-caption">A STATIC IDEA, READY TO MOVE</div>
+              <div class="poster">
+                <div class="poster-text"><small>AFTER HOURS · 2026</small><strong>MAKE<br>SOME<br>NOISE.</strong></div>
+                <div class="poster-orb"></div>
+                <div class="poster-caption">ART · SOUND · MOVEMENT</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top:32px">
+        <div class="shell">
+          <div class="section-head">
+            <span class="eyebrow">02 — YOUR CREATIVE ECOSYSTEM</span>
+            <h2>Every tool a<br><span class="gradient-text">motion studio needs.</span></h2>
+          </div>
+          <div class="feature-layout">
+            <a class="feature-card" href="/director" data-route="/director"><span class="eyebrow">SIGNATURE</span><h3>✦ AI Creative Director</h3><p>Generates 3 tailored animation concepts and includes a conversational assistant that edits your canvas live.</p><span class="badge">6-step workflow →</span></a>
+            <a class="feature-card" href="/presets" data-route="/presets"><span class="eyebrow">20 PRESETS</span><h3>◈ Motion Preset Library</h3><p>Cinematic, Futuristic, Creative, and Minimal presets wired directly into the live keyframe &amp; FX engine.</p><span class="badge">Browse library →</span></a>
+            <a class="feature-card" href="/design-critic" data-route="/design-critic"><span class="eyebrow">10 METRICS</span><h3>✚ AI Design Doctor</h3><p>Real OpenCV pixel analysis + optional Gemini Vision critique covering contrast, balance, harmony, and hierarchy.</p><span class="badge">Diagnose artwork →</span></a>
+            <a class="feature-card" href="/compare" data-route="/compare"><span class="eyebrow">VISUAL PROOF</span><h3>⇄ Before &amp; After Studio</h3><p>Compare static source and animated result with side-by-side, split-screen, and interactive draggable slider.</p><span class="badge">Compare now →</span></a>
+            <a class="feature-card" href="/brand-kits" data-route="/brand-kits"><span class="eyebrow">IDENTITY</span><h3>◩ AI Brand Kits</h3><p>Extract real HEX palettes via OpenCV K-means, edit swatches, get font pairings, and apply brand styling anywhere.</p><span class="badge">Manage brands →</span></a>
+            <a class="feature-card" href="/studio" data-route="/studio"><span class="eyebrow">SOCIAL EXPORT</span><h3>↗ Export Studio</h3><p>7 platform presets (Reels, Shorts, YouTube, LinkedIn) with accurate offscreen 720p/1080p/4K MP4 &amp; WebM rendering.</p><span class="badge">Open editor →</span></a>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" style="padding-top:32px">
+        <div class="shell creator">
+          <div class="creator-card"><div class="creator-initials">VS</div><span class="creator-label">VAIBHAV SHAW · CREATOR</span></div>
+          <div class="creator-copy">
+            <span class="eyebrow">03 — ABOUT THE CREATOR</span>
+            <h2>Made with a<br><span class="gradient-text">creative itch.</span></h2>
+            <p>I’m Vaibhav Shaw. MotionQ explores what happens when graphic design, real image intelligence, and motion graphics live in one seamless studio.</p>
+            <div class="pill-row"><span class="pill">Graphic design</span><span class="pill">Creative AI</span><span class="pill">Motion graphics</span></div>
+            <a href="/about" data-route="/about" class="btn btn-quiet btn-small">More about MotionQ ↗</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="final-cta">
+        <div class="mascot-wrap"><img src="${MASCOT_SRC}" alt="MotionQ mascot" loading="lazy"></div>
+        <span class="eyebrow">THE NEXT FRAME IS YOURS</span>
+        <h2>Your creativity.<br><span class="gradient-text">Without limits.</span></h2>
+        <a class="btn btn-primary" href="/studio" data-route="/studio" style="margin-top:12px">Start creating ↗</a>
+      </section>
+    </main>
+  `;
+}
+
+function renderAboutPage() {
+  return `
+    <main class="app-shell">
+      <div class="shell">
+        <div class="creator" style="padding-top:40px">
+          <div class="creator-card" style="height:360px"><div class="creator-initials" style="width:165px;height:165px;font-size:52px">VS</div><span class="creator-label">VAIBHAV SHAW · CREATOR</span></div>
+          <div class="creator-copy">
+            <span class="eyebrow">ABOUT MOTIONQ</span>
+            <h1 style="font-size:clamp(38px,5.5vw,64px);line-height:.98;letter-spacing:-.06em;margin:10px 0 14px">Design is a<br><span class="gradient-text">moving target.</span></h1>
+            <p>MotionQ brings together OpenCV computer vision, FFT epicycles, keyframed motion presets, social export pipelines, and optional Gemini Vision art direction so static designs can come alive in seconds.</p>
+            <div class="pill-row"><span class="pill">OpenCV + NumPy</span><span class="pill">Canvas 2D Engine</span><span class="pill">FFmpeg MP4</span><span class="pill">Gemini Vision</span></div>
+            <a class="btn btn-primary" href="/studio" data-route="/studio">Open Motion Studio ↗</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  `;
+}
+
+function renderExportTab() {
+  const preset = SOCIAL_EXPORT_PRESETS.find((p) => p.id === state.exportPresetId) || SOCIAL_EXPORT_PRESETS[3];
+  const dims = dimensionsFor(state.settings.aspect || preset.aspect, state.settings.resolutionTier || '1080p');
+  const estMb = estimateFileSizeMB(dims.width, dims.height, state.settings.fps, state.settings.duration, state.settings.quality, state.settings.format);
+  const mp4Ok = Boolean(state.serverStatus?.ffmpeg);
+
+  return `
+    <div class="workspace-grid">
+      <section class="panel" style="display:grid;gap:14px">
+        <div class="canvas-top">
+          <div>
+            <div class="panel-title">Social Media Export Presets</div>
+            <p class="panel-sub">Renders offscreen at the exact target resolution, aspect ratio, and frame rate.</p>
+          </div>
+          <span class="badge badge-blue">${dims.width}×${dims.height} · ${state.settings.fps} fps</span>
+        </div>
+
+        <div class="export-preset-grid">
+          ${SOCIAL_EXPORT_PRESETS.map((p) => `
+            <button type="button" class="export-preset-card ${p.id === state.exportPresetId ? 'selected' : ''}" data-action="export-preset" data-value="${p.id}">
+              <strong>${esc(p.platform)}</strong>
+              <span>${p.aspect} · ${p.format.toUpperCase()}</span>
+              <span style="color:var(--text)">${p.width}×${p.height}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="canvas-area" data-aspect="${state.settings.aspect}" style="max-height:360px">
+          <canvas id="export-preview-canvas"></canvas>
+        </div>
+
+        ${state.exportBusy || state.exportProgress > 0 ? `
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:12px">
+              <span>${esc(state.exportLabel || 'Exporting…')}</span>
+              <strong>${state.exportProgress}%</strong>
+            </div>
+            <div class="progress-bar"><i style="width:${state.exportProgress}%"></i></div>
+          </div>
+        ` : ''}
+        ${state.exportError ? `<div class="error-notice"><strong>Export error:</strong> ${esc(state.exportError)}</div>` : ''}
+      </section>
+
+      <aside class="side-stack">
+        <section class="panel" style="display:grid;gap:6px">
+          <div class="panel-title">Render Settings</div>
+          <label class="control-label">Aspect Ratio</label>
+          <select class="select" id="aspect-select">
+            <option value="16:9" ${state.settings.aspect === '16:9' ? 'selected' : ''}>16:9 Landscape</option>
+            <option value="9:16" ${state.settings.aspect === '9:16' ? 'selected' : ''}>9:16 Vertical (Reels / Shorts)</option>
+            <option value="1:1" ${state.settings.aspect === '1:1' ? 'selected' : ''}>1:1 Square</option>
+          </select>
+
+          <label class="control-label">Resolution</label>
+          <select class="select" id="export-tier">
+            <option value="720p" ${state.settings.resolutionTier === '720p' ? 'selected' : ''}>720p HD</option>
+            <option value="1080p" ${state.settings.resolutionTier === '1080p' ? 'selected' : ''}>1080p Full HD</option>
+            <option value="4k" ${state.settings.resolutionTier === '4k' ? 'selected' : ''}>4K Ultra HD (browser dependent)</option>
+          </select>
+
+          <label class="control-label">Frame Rate</label>
+          <select class="select" id="export-fps">
+            <option value="24" ${state.settings.fps === 24 ? 'selected' : ''}>24 FPS (Cinematic)</option>
+            <option value="30" ${state.settings.fps === 30 ? 'selected' : ''}>30 FPS (Standard)</option>
+            <option value="60" ${state.settings.fps === 60 ? 'selected' : ''}>60 FPS (Smooth)</option>
+          </select>
+
+          <div class="range-row"><span>Duration</span><output id="exp-dur-out">${state.settings.duration}s</output></div>
+          <input type="range" min="2" max="120" step="0.5" value="${state.settings.duration}" data-studio="duration" />
+
+          <label class="control-label">Output Format</label>
+          <select class="select" id="export-format">
+            <option value="mp4" ${state.settings.format === 'mp4' ? 'selected' : ''} ${!mp4Ok ? 'disabled' : ''}>MP4 (H.264 + AAC) ${mp4Ok ? '· FFmpeg ready' : '· FFmpeg unavailable'}</option>
+            <option value="webm" ${state.settings.format === 'webm' || !mp4Ok ? 'selected' : ''}>WebM (Browser native)</option>
+          </select>
+
+          <label class="control-label">Quality Profile</label>
+          <select class="select" id="export-quality">
+            ${Object.entries(QUALITY_PROFILES).map(([k, v]) => `<option value="${k}" ${state.settings.quality === k ? 'selected' : ''}>${v.label} (CRF ${v.crf})</option>`).join('')}
+          </select>
+
+          <div class="background-controls">
+            <label class="stroke-picker">Background <input type="color" id="bg-color" value="${esc(state.settings.background)}" /></label>
+            <span class="muted" style="font-size:11px">Est. size: ~${estMb} MB</span>
+          </div>
+
+          <div class="btn-group" style="margin-top:14px">
+            <button class="btn btn-primary" style="flex:1" data-action="export-video" ${state.exportBusy ? 'disabled' : ''}>${state.exportBusy ? 'Exporting…' : `Export ${state.settings.format.toUpperCase()} (${dims.width}×${dims.height})`}</button>
+            ${state.exportBusy ? `<button class="btn btn-danger btn-small" data-action="export-cancel">Cancel</button>` : ''}
+          </div>
+          <button class="btn btn-quiet btn-small" style="width:100%;margin-top:6px" data-action="export-frame">Export PNG Still (${dims.width}×${dims.height})</button>
+          <p class="studio-hint">Note: Browser MediaRecorder renders in real time; 4K 60fps may take longer on slower GPUs.</p>
+        </section>
+      </aside>
+    </div>
+  `;
+}
+
+function renderStudioPage() {
+  const preset = getPresetById(state.presetId);
+  const tab = state.studioTab || 'editor';
+  const tabs = [
+    ['editor', 'Animation Editor'],
+    ['presets', 'Motion Presets'],
+    ['assistant', 'AI Assistant'],
+    ['compare', 'Before & After'],
+    ['export', 'Export'],
+  ];
+
+  const tabBar = `
+    <div class="workspace-tabs">
+      ${tabs.map(([id, label]) => `<button type="button" class="workspace-tab ${tab === id ? 'active' : ''}" data-action="studio-tab" data-value="${id}">${label}</button>`).join('')}
+    </div>
+  `;
+
+  let bodyHtml = '';
+  if (tab === 'compare') {
+    bodyHtml = renderComparePanel(state, false);
+  } else if (tab === 'export') {
+    bodyHtml = renderExportTab();
+  } else {
+    const rightSidebar =
+      tab === 'presets'
+        ? renderPresetCompactDrawer(state)
+        : tab === 'assistant'
+        ? `<section class="panel" style="display:grid;gap:12px">${renderAssistantChat(state, true)}<p class="studio-hint">Commands immediately update your live canvas preset, duration, intensity, colors, or aspect ratio.</p></section>`
+        : `
+          <section class="panel">
+            <div class="panel-title">Project &amp; Layer</div>
+            <label class="control-label">Active project</label>
+            <select class="select" id="project-select">
+              ${state.projects.map((p) => `<option value="${esc(p.id)}" ${state.active?.id === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+            </select>
+            <label class="control-label">Animation Engine Mode</label>
+            <select class="select" id="motion-mode">
+              <option value="artwork" ${state.motionMode === 'artwork' ? 'selected' : ''}>Direct Artwork Motion (Instant FX)</option>
+              <option value="line-art" ${state.motionMode === 'line-art' ? 'selected' : ''}>OpenCV Line-Art Drawing Paths</option>
+              <option value="epicycles" ${state.motionMode === 'epicycles' ? 'selected' : ''}>NumPy FFT Fourier Epicycles</option>
+            </select>
+            ${state.motionMode !== 'artwork' ? `
+              ${state.motionMode === 'epicycles' ? `
+                <div class="range-row"><span>Fourier harmonics</span><output id="epicycleCount-out">${state.settings.epicycleCount}</output></div>
+                <input type="range" min="16" max="512" step="16" value="${state.settings.epicycleCount}" data-studio="epicycleCount" />
+                <div class="range-row"><span>Detail sensitivity</span><output id="detail-out">${state.settings.detail}</output></div>
+                <input type="range" min="1" max="10" step="1" value="${state.settings.detail}" data-studio="detail" />
+                <div class="range-row"><span>Final hold</span><output id="hold-out">${state.settings.hold}s</output></div>
+                <input type="range" min="0" max="10" step="0.5" value="${state.settings.hold}" data-studio="hold" />
+                <label class="check-row"><input type="checkbox" id="epicycle-original-colors" ${state.settings.epicycleOriginalColors !== false ? 'checked' : ''} /> Use original artwork colours</label>
+                <label class="check-row"><input type="checkbox" id="epicycle-reveal-original" ${state.settings.epicycleRevealOriginal ? 'checked' : ''} /> Fade in original image on hold</label>
+              ` : `
+                <div class="range-row"><span>Detail</span><output id="detail-out">${state.settings.detail}</output></div>
+                <input type="range" min="1" max="10" step="1" value="${state.settings.detail}" data-studio="detail" />
+                <div class="range-row"><span>Smoothness</span><output id="smoothness-out">${state.settings.smoothness}</output></div>
+                <input type="range" min="1" max="10" step="1" value="${state.settings.smoothness}" data-studio="smoothness" />
+              `}
+              <button class="btn btn-primary btn-small" style="width:100%;margin-top:10px" data-action="generate-motion" ${state.motionBusy ? 'disabled' : ''}>
+                ${state.motionBusy ? 'Processing with OpenCV…' : 'Generate Trace Geometry ↗'}
+              </button>
+              ${state.motionResult?.mode === 'epicycles' && state.motionResult?.contourCount ? `<p class="studio-hint">${state.motionResult.contourCount} contours · ${state.motionResult.totalTerms} FFT terms extracted.</p>` : ''}
+              ${state.motionError ? `<div class="error-notice" style="margin-top:8px">${esc(state.motionError)}</div>` : ''}
+            ` : ''}
+          </section>
+
+          <section class="panel">
+            <div class="panel-title">Motion Controls</div>
+            <div class="control-label">Active preset <a href="/presets" data-route="/presets" style="color:#a78bfa">Browse all 20 →</a></div>
+            <select class="select" id="studio-preset-select">
+              ${MOTION_PRESETS.map((p) => `<option value="${p.id}" ${p.id === state.presetId ? 'selected' : ''}>${esc(p.category)} · ${esc(p.name)}</option>`).join('')}
+            </select>
+            <div class="range-row"><span>Duration</span><output id="duration-out">${state.settings.duration}s</output></div>
+            <input type="range" min="2" max="120" step="0.5" value="${state.settings.duration}" data-studio="duration" />
+            <div class="range-row"><span>Motion intensity</span><output id="intensity-out">${state.settings.intensity}%</output></div>
+            <input type="range" min="10" max="100" value="${state.settings.intensity}" data-studio="intensity" />
+            <label class="control-label">Canvas Aspect Ratio</label>
+            <select class="select" id="aspect-select">
+              <option value="16:9" ${state.settings.aspect === '16:9' ? 'selected' : ''}>16:9 Landscape</option>
+              <option value="1:1" ${state.settings.aspect === '1:1' ? 'selected' : ''}>1:1 Square</option>
+              <option value="9:16" ${state.settings.aspect === '9:16' ? 'selected' : ''}>9:16 Vertical Reel</option>
+            </select>
+            <div class="background-controls">
+              <label class="stroke-picker">Primary <input id="stroke-color" type="color" value="${esc(state.settings.strokeColor)}" /></label>
+              <label class="stroke-picker">Accent <input id="accent-color" type="color" value="${esc(state.settings.accentColor)}" /></label>
+              <label class="stroke-picker">BG <input id="bg-color" type="color" value="${esc(state.settings.background)}" /></label>
+            </div>
+            <div class="btn-group" style="margin-top:10px">
+              <button class="btn btn-quiet btn-xs" data-action="background-upload">BG image</button>
+              <button class="btn btn-quiet btn-xs" data-action="preset-reset">Reset preset</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-title">Audio &amp; Overlay</div>
+            <div class="audio-mode-row">
+              <button class="filter-chip ${state.settings.audioMode === 'wave' ? 'selected' : ''}" data-action="audio-mode" data-value="wave">Wavetable</button>
+              <button class="filter-chip ${state.settings.audioMode === 'upload' ? 'selected' : ''}" data-action="audio-upload">Upload</button>
+              <button class="filter-chip ${state.settings.audioMode === 'silent' ? 'selected' : ''}" data-action="audio-mode" data-value="silent">Silent</button>
+            </div>
+            ${state.settings.audioMode === 'wave' ? `<div class="range-row"><span>Fundamental pitch</span><output id="pitch-out">${state.settings.pitch} Hz</output></div><input type="range" min="40" max="440" value="${state.settings.pitch}" data-studio="pitch" />` : ''}
+            <label class="control-label">Watermark (optional)</label>
+            <input class="text-input" id="watermark" placeholder="@yourhandle" value="${esc(state.settings.watermark)}" />
+            <label class="check-row"><input type="checkbox" id="brand-watermark" ${state.settings.brandWatermark ? 'checked' : ''} /> Show MotionQ badge</label>
+            ${state.motionMode === 'epicycles' ? `<label class="check-row"><input type="checkbox" id="latex-overlay" ${state.settings.latexOverlay ? 'checked' : ''} /> LaTeX formula overlay</label><label class="check-row"><input type="checkbox" id="visible-circles" ${state.settings.visibleCircles ? 'checked' : ''} /> Visible Fourier circles</label>` : ''}
+          </section>
+        `;
+
+    bodyHtml = `
+      <div class="workspace-grid">
+        <section class="panel canvas-panel">
+          <div class="canvas-top">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="panel-title">Live Motion Preview</span>
+              <span class="badge">${esc(preset.name)}</span>
+              <span class="badge badge-blue">${state.motionMode === 'artwork' ? 'DIRECT FX' : state.motionMode === 'line-art' ? 'LINE ART' : 'EPICYCLES'}</span>
+            </div>
+            <span class="muted" style="font-size:11.5px">${state.active ? esc(state.active.name) : 'No project selected'}</span>
+          </div>
+          <div class="canvas-area" id="studio-canvas" data-aspect="${esc(state.settings.aspect)}">
+            <canvas id="motion-canvas"></canvas>
+          </div>
+          <div class="canvas-actions">
+            <div class="btn-group">
+              <button class="btn btn-quiet btn-small" data-action="upload">${state.active?.image ? 'Replace artwork' : 'Upload design'}</button>
+              <button class="btn btn-quiet btn-small" data-action="save">Save project</button>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-quiet btn-small" data-action="studio-tab" data-value="compare">⇄ Compare</button>
+              <button class="btn btn-primary btn-small" data-action="studio-tab" data-value="export">Export ↗</button>
+            </div>
+          </div>
+          ${renderTimeline({
+            settings: state.settings,
+            keyframes: state.keyframes,
+            selectedKeyframeId: state.selectedKeyframeId,
+            timelineZoom: state.timelineZoom,
+            seek: state.seek,
+            playing: state.playing,
+            motionMode: state.motionMode,
+            canUndo: state.historyPast.length > 0,
+            canRedo: state.historyFuture.length > 0,
+          })}
+        </section>
+        <aside class="side-stack">${rightSidebar}</aside>
+      </div>
+    `;
+  }
+
+  return `
+    <main class="app-shell">
+      <div class="shell">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">MOTIONQ / CREATIVE STUDIO</span>
+            <h1>Give it a new <span class="gradient-text">dimension.</span></h1>
+            <p>Presets, keyframes, live FX, AI assistant, Before &amp; After comparison, and social media exports in one unified workspace.</p>
+          </div>
+          <div class="head-actions">
+            <a class="btn btn-quiet btn-small" href="/design-critic" data-route="/design-critic">✚ Design Doctor</a>
+            <a class="btn btn-primary btn-small" href="/director" data-route="/director">✦ AI Director</a>
+          </div>
+        </div>
+        ${tabBar}
+        ${bodyHtml}
+      </div>
+    </main>
+  `;
+}
+
+function renderComparePage() {
+  return `
+    <main class="app-shell">
+      <div class="shell">
+        <div class="page-head">
+          <div>
+            <span class="eyebrow">MOTIONQ / BEFORE &amp; AFTER STUDIO</span>
+            <h1>Static to <span class="gradient-text">animated.</span></h1>
+            <p>Drag the comparison handle, switch to side-by-side or split-screen, or view in fullscreen.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-quiet btn-small" data-action="upload">${state.active?.image ? 'Replace artwork' : 'Upload design'}</button>
+            <a class="btn btn-primary btn-small" href="/studio" data-route="/studio">Edit in Studio ↗</a>
+          </div>
+        </div>
+        ${renderComparePanel(state, true)}
+      </div>
+    </main>
+  `;
+}
+
+function render() {
+  const titles = {
+    '/': 'Your designs deserve to move',
+    '/studio': 'Motion Studio',
+    '/presets': 'Motion Preset Library',
+    '/director': 'AI Creative Director',
+    '/redesign': 'AI Creative Director',
+    '/design-critic': 'AI Design Doctor',
+    '/doctor': 'AI Design Doctor',
+    '/compare': 'Before & After Studio',
+    '/projects': 'My Projects',
+    '/brand-kits': 'AI Brand Kits',
+    '/about': 'About',
+  };
+  document.title = 'MotionQ — ' + (titles[state.route] || titles['/']);
+
+  let pageHtml = '';
+  switch (state.route) {
+    case '/studio': pageHtml = renderStudioPage(); break;
+    case '/presets': pageHtml = renderPresetsPage(state); break;
+    case '/director':
+    case '/redesign': pageHtml = renderDirectorPage(state); break;
+    case '/design-critic':
+    case '/doctor': pageHtml = renderDoctorPage(state); break;
+    case '/compare': pageHtml = renderComparePage(); break;
+    case '/projects': pageHtml = renderProjectsPage(state); break;
+    case '/brand-kits': pageHtml = renderBrandKitsPage(state); break;
+    case '/about': pageHtml = renderAboutPage(); break;
+    default: pageHtml = renderHomePage();
+  }
+
+  appEl.innerHTML = renderNav() + pageHtml + renderFooter();
+  bind();
+  updateHeroScroll();
+  requestAnimationFrame(renderCanvasesOnce);
+  if (state.playing) startPlaybackLoop();
+}
+
+function go(path) {
+  if (state.route === path) return;
+  history.pushState({}, '', path);
+  state.route = path;
+  if (path !== '/studio' && path !== '/compare') {
+    state.playing = false;
+    stopPlaybackLoop();
+    stopStudioAudio();
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+function updateHeroScroll() {
+  const hero = document.querySelector('.hero');
+  const mascot = document.querySelector('.hero-mascot');
+  const label = document.querySelector('.hero-explore');
+  if (!hero || !mascot || !label) return;
+  const progress = Math.max(0, Math.min(1, window.scrollY / (hero.offsetHeight * 0.72)));
+  mascot.style.setProperty('--hero-scale', (1.06 - progress * 0.5).toFixed(3));
+  label.style.opacity = String(Math.max(0, Math.min(1, (progress - 0.12) * 3.2)));
+}
+window.addEventListener('scroll', updateHeroScroll, { passive: true });
+window.addEventListener('resize', () => { updateHeroScroll(); renderCanvasesOnce(); });
+
+function bind() {
+  document.querySelectorAll('[data-route]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const p = a.getAttribute('href');
+      if (!p || p.startsWith('http') || p === '#') return;
+      e.preventDefault();
+      document.querySelector('#mobile-nav')?.classList.remove('open');
+      go(p);
+    });
+  });
+
+  document.querySelectorAll('[data-action]').forEach((el) => {
+    el.addEventListener('click', handleAction);
+  });
+
+  // Timeline binding
+  if (document.querySelector('#smart-timeline')) {
+    bindTimeline(appEl, {
+      setSeek: (t) => {
+        state.seek = t;
+        if (state.playing) {
+          state.playing = false;
+          stopPlaybackLoop();
+          stopStudioAudio();
+        }
+        updateTimelinePlayhead(t, state.settings.duration, state.settings.fps);
+        renderCanvasesOnce();
+      },
+      selectKeyframe: (id) => {
+        state.selectedKeyframeId = id;
+        render();
+      },
+      moveKeyframe: (id, t, commit) => {
+        const kf = state.keyframes.find((k) => k.id === id);
+        if (!kf) return;
+        if (t !== null) {
+          kf.time = Math.max(0, Math.min(1, t));
+          renderCanvasesOnce();
+        }
+        if (commit) {
+          pushUndoSnapshot();
+          state.keyframes.sort((a, b) => a.time - b.time);
+          persistActiveProjectState();
+          render();
+        }
+      },
+      updateSelectedKeyframe: (field, value) => {
+        const kf = state.keyframes.find((k) => k.id === state.selectedKeyframeId);
+        if (!kf) return;
+        pushUndoSnapshot();
+        if (field === 'time') {
+          kf.time = Math.max(0, Math.min(1, value / Math.max(0.5, state.settings.duration)));
+          state.keyframes.sort((a, b) => a.time - b.time);
+        } else if (field === 'easing') {
+          kf.easing = value;
+        } else {
+          kf[field] = value;
+        }
+        persistActiveProjectState();
+        render();
+      },
+    });
+  }
+
+  // Compare slider binding
+  if (document.querySelector('#ba-divider')) {
+    bindCompareSlider(appEl, {
+      setCompareSplit: (pct) => { state.compareSplit = pct; },
+      getCompareSplit: () => state.compareSplit,
+    });
+  }
+
+  // Assistant chat form
+  document.querySelector('#assistant-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.querySelector('#assistant-input');
+    const msg = input?.value.trim();
+    if (!msg) return;
+    input.value = '';
+    await sendAssistantMessage(msg);
+  });
+
+  // Studio selects & sliders
+  document.querySelector('#project-select')?.addEventListener('change', (e) => {
+    const found = state.projects.find((p) => p.id === e.target.value);
+    if (found) { loadProjectIntoStudio(found); render(); }
+  });
+  document.querySelector('#studio-preset-select')?.addEventListener('change', (e) => {
+    applyPresetById(e.target.value);
+    render();
+    toast(`Applied ${getPresetById(e.target.value).name}`);
+  });
+  document.querySelector('#motion-mode')?.addEventListener('change', (e) => {
+    state.motionMode = e.target.value;
+    state.motionResult = null;
+    persistActiveProjectState();
+    render();
+  });
+  document.querySelector('#aspect-select')?.addEventListener('change', (e) => {
+    state.settings.aspect = e.target.value;
+    persistActiveProjectState();
+    render();
+  });
+  document.querySelector('#export-tier')?.addEventListener('change', (e) => {
+    state.settings.resolutionTier = e.target.value;
+    render();
+  });
+  document.querySelector('#export-fps')?.addEventListener('change', (e) => {
+    state.settings.fps = Number(e.target.value) || 30;
+    render();
+  });
+  document.querySelector('#export-format')?.addEventListener('change', (e) => {
+    state.settings.format = e.target.value;
+    render();
+  });
+  document.querySelector('#export-quality')?.addEventListener('change', (e) => {
+    state.settings.quality = e.target.value;
+    render();
+  });
+  document.querySelector('#director-goal')?.addEventListener('input', (e) => {
+    state.directorGoal = e.target.value;
+  });
+
+  document.querySelectorAll('[data-studio]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const key = input.dataset.studio;
+      const val = Number(input.value);
+      state.settings[key] = val;
+      const out = document.querySelector(`#${key}-out`) || (key === 'duration' ? document.querySelector('#exp-dur-out') : null);
+      if (out) out.textContent = key === 'duration' || key === 'hold' ? `${val}s` : key === 'intensity' ? `${val}%` : key === 'pitch' ? `${val} Hz` : val;
+      if (key === 'pitch' && waveOscillator) waveOscillator.frequency.value = val;
+      renderCanvasesOnce();
+    });
+    input.addEventListener('change', () => persistActiveProjectState());
+  });
+
+  ['bg-color', 'stroke-color', 'accent-color'].forEach((id) => {
+    document.querySelector(`#${id}`)?.addEventListener('input', (e) => {
+      if (id === 'bg-color') state.settings.background = e.target.value;
+      if (id === 'stroke-color') { state.settings.strokeColor = e.target.value; state.settings.theme = 'custom'; }
+      if (id === 'accent-color') state.settings.accentColor = e.target.value;
+      renderCanvasesOnce();
+    });
+    document.querySelector(`#${id}`)?.addEventListener('change', () => persistActiveProjectState());
+  });
+
+  document.querySelector('#watermark')?.addEventListener('input', (e) => {
+    state.settings.watermark = e.target.value;
+    renderCanvasesOnce();
+  });
+  document.querySelector('#brand-watermark')?.addEventListener('change', (e) => {
+    state.settings.brandWatermark = e.target.checked;
+    persistActiveProjectState();
+    renderCanvasesOnce();
+  });
+  document.querySelector('#latex-overlay')?.addEventListener('change', (e) => {
+    state.settings.latexOverlay = e.target.checked;
+    renderCanvasesOnce();
+  });
+  document.querySelector('#visible-circles')?.addEventListener('change', (e) => {
+    state.settings.visibleCircles = e.target.checked;
+    renderCanvasesOnce();
+  });
+  document.querySelector('#epicycle-original-colors')?.addEventListener('change', (e) => {
+    state.settings.epicycleOriginalColors = e.target.checked;
+    persistActiveProjectState();
+    renderCanvasesOnce();
+  });
+  document.querySelector('#epicycle-reveal-original')?.addEventListener('change', (e) => {
+    state.settings.epicycleRevealOriginal = e.target.checked;
+    persistActiveProjectState();
+    renderCanvasesOnce();
+  });
+
+  // Brand kit color editors
+  document.querySelectorAll('[data-brand-color]').forEach((input) => {
+    input.addEventListener('change', async () => {
+      const [kitId, role] = input.dataset.brandColor.split(':');
+      const kit = state.brandKits.find((k) => k.id === kitId);
+      if (!kit) return;
+      kit.colors = { ...(kit.colors || {}), [role]: input.value.toUpperCase() };
+      await saveBrandKit(kit);
+      toast(`Updated ${role} colour to ${input.value.toUpperCase()}`);
+      render();
+    });
+  });
+
+  // Projects gallery controls
+  document.querySelector('#search-projects')?.addEventListener('input', (e) => {
+    state.projectQuery = e.target.value;
+    const pos = e.target.selectionStart;
+    render();
+    const next = document.querySelector('#search-projects');
+    if (next) { next.focus(); next.setSelectionRange(pos, pos); }
+  });
+  document.querySelector('#sort-projects')?.addEventListener('change', (e) => {
+    state.projectSort = e.target.value;
+    render();
+  });
+  document.querySelectorAll('[data-proj-move]').forEach((sel) => {
+    sel.addEventListener('change', async () => {
+      const p = state.projects.find((x) => x.id === sel.dataset.projMove);
+      if (!p) return;
+      p.folder = sel.value;
+      await saveProject(p);
+      toast(sel.value ? `Moved to "${sel.value}"` : 'Removed from folder');
+      render();
+    });
+  });
+}
+
+async function handleAction(e) {
+  const btn = e.currentTarget;
+  const action = btn.dataset.action;
+  const val = btn.dataset.value;
+  const idx = Number(btn.dataset.index);
+
+  switch (action) {
+    case 'theme': {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem('motionq.theme', next);
+      render();
+      break;
+    }
+    case 'menu':
+      document.querySelector('#mobile-nav')?.classList.toggle('open');
+      break;
+    case 'upload':
+      document.querySelector('#file-input').click();
+      break;
+    case 'background-upload':
+      document.querySelector('#background-input').click();
+      break;
+    case 'audio-upload':
+      document.querySelector('#audio-input').click();
+      break;
+    case 'audio-mode':
+      state.settings.audioMode = val;
+      stopStudioAudio();
+      persistActiveProjectState();
+      render();
+      break;
+    case 'studio-tab':
+      state.studioTab = val;
+      if (state.route !== '/studio') go('/studio');
+      else render();
+      break;
+    case 'play':
+      if (state.playing) {
+        state.playing = false;
+        stopPlaybackLoop();
+        stopStudioAudio();
+      } else {
+        state.playing = true;
+        await startStudioAudio();
+        startPlaybackLoop();
+      }
+      render();
+      break;
+    case 'replay':
+      state.seek = 0;
+      state.playing = true;
+      startPlaybackLoop();
+      render();
+      break;
+    case 'reset-play':
+      state.playing = false;
+      state.seek = 0;
+      stopPlaybackLoop();
+      stopStudioAudio();
+      render();
+      break;
+    case 'tl-step-back': {
+      state.playing = false;
+      stopPlaybackLoop();
+      const step = 1 / Math.max(1, state.settings.duration * state.settings.fps);
+      state.seek = Math.max(0, state.seek - step);
+      updateTimelinePlayhead(state.seek, state.settings.duration, state.settings.fps);
+      renderCanvasesOnce();
+      break;
+    }
+    case 'tl-step-fwd': {
+      state.playing = false;
+      stopPlaybackLoop();
+      const step = 1 / Math.max(1, state.settings.duration * state.settings.fps);
+      state.seek = Math.min(1, state.seek + step);
+      updateTimelinePlayhead(state.seek, state.settings.duration, state.settings.fps);
+      renderCanvasesOnce();
+      break;
+    }
+    case 'tl-zoom-in':
+      state.timelineZoom = Math.min(4, Math.round((state.timelineZoom + 0.5) * 10) / 10);
+      render();
+      break;
+    case 'tl-zoom-out':
+      state.timelineZoom = Math.max(1, Math.round((state.timelineZoom - 0.5) * 10) / 10);
+      render();
+      break;
+    case 'kf-add': {
+      pushUndoSnapshot();
+      const id = safeId('kf');
+      state.keyframes.push({ id, time: Number(state.seek.toFixed(3)), x: 0, y: 0, scale: 1, rotation: 0, opacity: 1, easing: state.settings.easing || 'easeInOut' });
+      state.keyframes.sort((a, b) => a.time - b.time);
+      state.selectedKeyframeId = id;
+      persistActiveProjectState();
+      render();
+      break;
+    }
+    case 'kf-dup': {
+      const src = state.keyframes.find((k) => k.id === state.selectedKeyframeId);
+      if (!src) break;
+      pushUndoSnapshot();
+      const copy = { ...src, id: safeId('kf'), time: Math.min(1, src.time + 0.08) };
+      state.keyframes.push(copy);
+      state.keyframes.sort((a, b) => a.time - b.time);
+      state.selectedKeyframeId = copy.id;
+      persistActiveProjectState();
+      render();
+      break;
+    }
+    case 'kf-del': {
+      if (state.keyframes.length <= 1) break;
+      pushUndoSnapshot();
+      state.keyframes = state.keyframes.filter((k) => k.id !== state.selectedKeyframeId);
+      state.selectedKeyframeId = state.keyframes[0]?.id || null;
+      persistActiveProjectState();
+      render();
+      break;
+    }
+    case 'undo':
+      if (!state.historyPast.length) break;
+      state.historyFuture.push(JSON.stringify({ presetId: state.presetId, keyframes: state.keyframes, settings: state.settings }));
+      applySnapshot(state.historyPast.pop());
+      break;
+    case 'redo':
+      if (!state.historyFuture.length) break;
+      state.historyPast.push(JSON.stringify({ presetId: state.presetId, keyframes: state.keyframes, settings: state.settings }));
+      applySnapshot(state.historyFuture.pop());
+      break;
+    case 'preset-filter':
+      state.presetFilter = val;
+      render();
+      break;
+    case 'preset-fav': {
+      e.stopPropagation();
+      const set = new Set(state.favoritePresets);
+      if (set.has(val)) set.delete(val);
+      else set.add(val);
+      state.favoritePresets = [...set];
+      await saveMeta('favoritePresets', state.favoritePresets);
+      render();
+      break;
+    }
+    case 'apply-preset':
+      applyPresetById(val);
+      state.playing = true;
+      toast(`Applied ${getPresetById(val).name}`);
+      render();
+      break;
+    case 'apply-preset-open':
+      applyPresetById(val);
+      state.studioTab = 'editor';
+      state.playing = true;
+      go('/studio');
+      toast(`Applied ${getPresetById(val).name}`);
+      break;
+    case 'preset-reset':
+      applyPresetById(state.presetId);
+      render();
+      toast('Preset reset to defaults.');
+      break;
+    case 'generate-motion':
+      await runPythonMotion();
+      break;
+    case 'save':
+      if (!state.active) { toast('Upload a design first.'); break; }
+      state.active.status = 'Motion saved';
+      await persistActiveProjectState();
+      toast('Project saved to browser IndexedDB.');
+      break;
+    case 'compare-mode':
+      state.compareMode = val;
+      render();
+      break;
+    case 'compare-reset':
+      state.compareSplit = 50;
+      render();
+      break;
+    case 'compare-fullscreen': {
+      const stage = document.querySelector('#ba-stage');
+      if (stage?.requestFullscreen) stage.requestFullscreen().catch(() => toast('Fullscreen unavailable.'));
+      break;
+    }
+    case 'doctor-run':
+      await runDesignDoctor();
+      break;
+    case 'doctor-toggle-sugg':
+      state.doctorShowSuggestions = !state.doctorShowSuggestions;
+      render();
+      break;
+    case 'doctor-apply-rec': {
+      const rec = state.active?.critique?.recommendations?.[idx];
+      if (!rec?.applyPatch) break;
+      applyPatchToStudio(rec.applyPatch);
+      toast(`Applied suggestion: ${rec.title}`);
+      break;
+    }
+    case 'doctor-apply-palette': {
+      const combo = state.active?.critique?.colorCombos?.[idx];
+      if (!combo?.colors?.length) break;
+      pushUndoSnapshot();
+      state.settings.background = combo.colors[0];
+      state.settings.strokeColor = combo.colors[1] || state.settings.strokeColor;
+      state.settings.accentColor = combo.colors[2] || state.settings.accentColor;
+      await persistActiveProjectState();
+      toast(`Applied "${combo.name}" palette to Studio.`);
+      break;
+    }
+    case 'doctor-improve': {
+      const report = state.active?.critique;
+      if (!report) break;
+      const topMotion = report.suggestedMotionStyles?.[0]?.presetId;
+      if (topMotion) applyPresetById(topMotion);
+      if (report.cv?.roles) {
+        state.settings.strokeColor = report.cv.roles.primary;
+        state.settings.accentColor = report.cv.roles.accent;
+      }
+      state.active.status = 'Improved with Doctor';
+      await persistActiveProjectState();
+      state.studioTab = 'editor';
+      state.playing = true;
+      go('/studio');
+      toast('Applied Design Doctor styling non-destructively.');
+      break;
+    }
+    case 'brand-new':
+      state.pendingLogoKitId = null;
+      document.querySelector('#brand-logo-input').click();
+      break;
+    case 'brand-from-active':
+      if (state.active?.image) await extractBrandFromDataUrl(state.active.image, `${state.active.name} Kit`);
+      break;
+    case 'brand-replace-logo':
+      state.pendingLogoKitId = val;
+      document.querySelector('#brand-logo-input').click();
+      break;
+    case 'brand-apply': {
+      const kit = state.brandKits.find((k) => k.id === val);
+      if (!kit) break;
+      state.activeBrandKitId = kit.id;
+      await saveMeta('activeBrandKitId', kit.id);
+      if (kit.recommendedPresets?.[0]) applyPresetById(kit.recommendedPresets[0], { resetColors: false });
+      state.settings.strokeColor = kit.colors.primary;
+      state.settings.accentColor = kit.colors.accent;
+      state.settings.background = kit.colors.background;
+      if (state.active) state.active.brandKitId = kit.id;
+      await persistActiveProjectState();
+      state.studioTab = 'editor';
+      go('/studio');
+      toast(`Applied "${kit.name}" brand colours to Studio.`);
+      break;
+    }
+    case 'apply-brand-preset': {
+      const [kitId, presetId] = val.split(':');
+      const kit = state.brandKits.find((k) => k.id === kitId);
+      applyPresetById(presetId, { resetColors: false });
+      if (kit) {
+        state.settings.strokeColor = kit.colors.primary;
+        state.settings.accentColor = kit.colors.accent;
+        state.settings.background = kit.colors.background;
+      }
+      go('/studio');
+      break;
+    }
+    case 'brand-rename': {
+      const kit = state.brandKits.find((k) => k.id === val);
+      if (!kit) break;
+      showPromptModal('Rename Brand Kit', 'Brand kit name', kit.name, async (name) => {
+        kit.name = name;
+        await saveBrandKit(kit);
+        render();
+      });
+      break;
+    }
+    case 'brand-delete': {
+      const kit = state.brandKits.find((k) => k.id === val);
+      if (!kit) break;
+      showConfirmModal('Delete Brand Kit?', `Remove "${kit.name}" from this browser?`, async () => {
+        await removeBrandKit(kit.id);
+        state.brandKits = state.brandKits.filter((k) => k.id !== kit.id);
+        render();
+        toast('Brand Kit deleted.');
+      });
+      break;
+    }
+    case 'copy-hex':
+      navigator.clipboard?.writeText(val).then(() => toast(`Copied ${val}`));
+      break;
+    case 'director-run':
+      await runCreativeDirector();
+      break;
+    case 'director-choose': {
+      const concept = state.active?.directorConcepts?.concepts?.[idx];
+      if (!concept) break;
+      state.chosenConceptId = concept.id;
+      applyPresetById(concept.presetId, { resetColors: false });
+      state.settings.duration = concept.duration;
+      state.settings.intensity = concept.intensity;
+      state.settings.aspect = concept.aspect || state.settings.aspect;
+      if (concept.colorTreatment) {
+        state.settings.background = concept.colorTreatment.background;
+        state.settings.strokeColor = concept.colorTreatment.strokeColor;
+        state.settings.accentColor = concept.colorTreatment.accentColor;
+      }
+      if (state.active) {
+        state.active.type = 'Director';
+        state.active.status = `Directed: ${concept.title}`;
+      }
+      await persistActiveProjectState();
+      state.studioTab = 'editor';
+      state.playing = true;
+      go('/studio');
+      toast(`Opened "${concept.title}" in Studio.`);
+      break;
+    }
+    case 'chat-quick':
+      await sendAssistantMessage(val);
+      break;
+    case 'export-preset': {
+      const p = SOCIAL_EXPORT_PRESETS.find((x) => x.id === val);
+      if (!p) break;
+      state.exportPresetId = p.id;
+      state.settings.aspect = p.aspect;
+      state.settings.fps = p.fps;
+      if (state.serverStatus?.ffmpeg) state.settings.format = p.format;
+      render();
+      break;
+    }
+    case 'export-video':
+      await handleVideoExport();
+      break;
+    case 'export-cancel':
+      state.exportAbort?.abort();
+      break;
+    case 'export-frame':
+      try {
+        await exportStillFrame(getEngineRenderState(), {
+          aspect: state.settings.aspect,
+          resolutionTier: state.settings.resolutionTier,
+          progress: state.seek,
+          filename: state.active?.name || 'motionq-frame',
+        });
+        toast('PNG still exported.');
+      } catch (err) {
+        toast(err.message);
+      }
+      break;
+    case 'proj-filter': state.projectFilter = val; render(); break;
+    case 'proj-folder-filter': state.projectFolder = val; render(); break;
+    case 'proj-view': state.projectView = val; render(); break;
+    case 'proj-new-folder':
+      showPromptModal('Create Folder', 'Folder name', '', async (name) => {
+        if (!state.folders.includes(name)) {
+          state.folders.push(name);
+          await saveMeta('folders', state.folders);
+          render();
+          toast(`Created folder "${name}".`);
+        }
+      });
+      break;
+    case 'proj-open': {
+      const p = state.projects.find((x) => x.id === val);
+      if (!p) break;
+      loadProjectIntoStudio(p);
+      state.studioTab = 'editor';
+      go('/studio');
+      break;
+    }
+    case 'proj-fav': {
+      const p = state.projects.find((x) => x.id === val);
+      if (!p) break;
+      p.favorite = !p.favorite;
+      await saveProject(p);
+      render();
+      break;
+    }
+    case 'proj-rename': {
+      const p = state.projects.find((x) => x.id === val);
+      if (!p) break;
+      showPromptModal('Rename Project', 'Project name', p.name, async (name) => {
+        p.name = name;
+        await saveProject(p);
+        render();
+      });
+      break;
+    }
+    case 'proj-dup': {
+      const p = state.projects.find((x) => x.id === val);
+      if (!p) break;
+      const copy = await saveProject({ ...p, id: safeId('proj'), name: `${p.name} copy`, createdAt: new Date().toISOString() });
+      state.projects.unshift(copy);
+      render();
+      toast('Project duplicated.');
+      break;
+    }
+    case 'proj-delete': {
+      const p = state.projects.find((x) => x.id === val);
+      if (!p) break;
+      showConfirmModal('Delete Project?', `Permanently delete "${p.name}" from this browser?`, async () => {
+        await removeProject(p.id);
+        state.projects = state.projects.filter((x) => x.id !== p.id);
+        if (state.active?.id === p.id) state.active = state.projects[0] || null;
+        syncArtworkImage();
+        render();
+        toast('Project deleted.');
+      });
+      break;
+    }
+  }
+}
+
+function applyPatchToStudio(patch) {
+  pushUndoSnapshot();
+  if (patch.presetId) applyPresetById(patch.presetId, { resetColors: false, saveHistory: false });
+  if (patch.duration) state.settings.duration = Number(patch.duration);
+  if (patch.intensity) state.settings.intensity = Number(patch.intensity);
+  if (patch.easing) state.settings.easing = patch.easing;
+  if (patch.aspect) state.settings.aspect = patch.aspect;
+  if (patch.fps) state.settings.fps = Number(patch.fps);
+  if (patch.strokeColor) state.settings.strokeColor = patch.strokeColor;
+  if (patch.accentColor) state.settings.accentColor = patch.accentColor;
+  if (patch.background) state.settings.background = patch.background;
+  if (patch.resolution === '1080x1920') { state.settings.aspect = '9:16'; state.settings.resolutionTier = '1080p'; }
+  if (patch.resolution === '1920x1080') { state.settings.aspect = '16:9'; state.settings.resolutionTier = '1080p'; }
+  if (patch.resolution === '1080x1080') { state.settings.aspect = '1:1'; state.settings.resolutionTier = '1080p'; }
+  persistActiveProjectState();
+  render();
+}
+
+async function runPythonMotion() {
+  if (!state.active?.image) { toast('Upload an image first.'); return; }
+  state.motionBusy = true;
+  state.motionError = '';
+  render();
+  try {
+    const raster = await ensureRasterDataUrl(state.active.image, 1024);
+    const res = await fetch('/api/motion', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: state.motionMode,
+        image: raster,
+        drawing_mode: state.settings.drawingMode,
+        detail: state.settings.detail,
+        smoothness: state.settings.smoothness,
+        outline_count: state.settings.outlines,
+        inline_count: state.settings.inlines,
+        epicycle_count: state.settings.epicycleCount,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.detail || 'Could not process geometry.');
+    state.motionResult = data;
+    state.playing = true;
+    state.seek = 0;
+    toast(`Generated ${state.motionMode} trace!`);
+  } catch (err) {
+    state.motionError = err.message || 'Image processor unavailable.';
+  }
+  state.motionBusy = false;
+  render();
+}
+
+async function runDesignDoctor() {
+  if (!state.active?.image) { toast('Upload a design first.'); return; }
+  state.doctorBusy = true;
+  state.doctorError = '';
+  const category = document.querySelector('#doctor-category')?.value || 'graphic design';
+  const audience = document.querySelector('#doctor-audience')?.value || '';
+  render();
+  try {
+    const raster = await ensureRasterDataUrl(state.active.image, 1024);
+    const res = await fetch('/api/doctor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: raster, category, audience }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.detail || 'Design Doctor failed.');
+    state.active.critique = data;
+    state.active.status = `Doctor: ${data.overallScore}/100`;
+    await persistActiveProjectState();
+  } catch (err) {
+    state.doctorError = err.message;
+  }
+  state.doctorBusy = false;
+  render();
+}
+
+async function extractBrandFromDataUrl(dataUrl, suggestedName) {
+  state.brandBusy = true;
+  state.brandError = '';
+  render();
+  try {
+    const raster = await ensureRasterDataUrl(dataUrl, 960);
+    const res = await fetch('/api/brand-extract', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: raster }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.detail || 'Brand extraction failed.');
+    const kit = await saveBrandKit({
+      id: safeId('brand'),
+      name: suggestedName || 'Extracted Brand Kit',
+      logo: dataUrl,
+      colors: data.roles,
+      palette: data.palette,
+      typography: data.typography,
+      mood: data.mood,
+      visualStyle: data.visualStyle,
+      description: data.description,
+      recommendedPresets: data.recommendedPresets,
+    });
+    state.brandKits.unshift(kit);
+    state.activeBrandKitId = kit.id;
+    toast(`Created Brand Kit "${kit.name}".`);
+  } catch (err) {
+    state.brandError = err.message;
+  }
+  state.brandBusy = false;
+  render();
+}
+
+async function runCreativeDirector() {
+  if (!state.active?.image) { toast('Upload a design first.'); return; }
+  state.directorBusy = true;
+  state.directorError = '';
+  render();
+  try {
+    const raster = await ensureRasterDataUrl(state.active.image, 1024);
+    const res = await fetch('/api/director', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: raster, goal: state.directorGoal || '' }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || data.detail || 'Director failed.');
+    state.active.directorConcepts = data;
+    state.chosenConceptId = null;
+    await persistActiveProjectState();
+  } catch (err) {
+    state.directorError = err.message;
+  }
+  state.directorBusy = false;
+  render();
+}
+
+async function sendAssistantMessage(message) {
+  state.chatMessages.push({ role: 'user', text: message });
+  state.chatBusy = true;
+  render();
+  try {
+    const res = await fetch('/api/director/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Assistant could not respond.');
+    if (data.patch) applyPatchToStudio(data.patch);
+    state.chatMessages.push({ role: 'assistant', text: data.reply || 'Updated your animation settings.' });
+  } catch (err) {
+    state.chatMessages.push({ role: 'assistant', text: err.message || 'Assistant unavailable.' });
+  }
+  state.chatBusy = false;
+  render();
+  const log = document.querySelector('#chat-log');
+  if (log) log.scrollTop = log.scrollHeight;
+}
+
+async function handleVideoExport() {
+  state.exportBusy = true;
+  state.exportProgress = 2;
+  state.exportError = '';
+  state.exportLabel = 'Starting offscreen renderer…';
+  state.exportAbort = new AbortController();
+  render();
+  try {
+    const result = await renderAndExportVideo(
+      getEngineRenderState(),
+      {
+        aspect: state.settings.aspect,
+        resolutionTier: state.settings.resolutionTier,
+        fps: state.settings.fps,
+        duration: state.settings.duration,
+        format: state.settings.format,
+        quality: state.settings.quality,
+        background: state.settings.background,
+        filename: state.active?.name || 'motionq-reel',
+      },
+      (p) => {
+        state.exportProgress = p.percent;
+        state.exportLabel = p.label;
+        const bar = document.querySelector('.progress-bar i');
+        if (bar) bar.style.width = `${p.percent}%`;
+        const lbl = document.querySelector('.progress-bar')?.previousElementSibling;
+        if (lbl) {
+          lbl.querySelector('span').textContent = p.label;
+          lbl.querySelector('strong').textContent = `${p.percent}%`;
+        }
+      },
+      state.exportAbort.signal
+    );
+    if (state.active) {
+      state.active.status = `Exported ${result.format.toUpperCase()} (${result.width}×${result.height})`;
+      await saveProject(state.active);
+    }
+    toast(`Exported ${result.filename}`);
+  } catch (err) {
+    state.exportError = err.message || 'Export failed.';
+  }
+  state.exportBusy = false;
+  state.exportAbort = null;
+  render();
+}
+
+// File inputs
+document.querySelector('#file-input').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > 20 * 1024 * 1024) { toast('File is over 20 MB. Try a smaller image.'); return; }
+  if (!['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'].includes(f.type)) {
+    toast('Use a PNG, JPG, WebP, or SVG file.');
+    return;
+  }
+  let dataUrl;
+  if (f.type === 'image/svg+xml') {
+    const raw = await f.text();
+    if (/<script|on\w+\s*=|javascript:|<foreignObject/i.test(raw)) {
+      toast('This SVG contains unsupported active content.');
+      return;
+    }
+    dataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw);
+  } else {
+    dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+  }
+  const dims = await getImageDimensions(dataUrl);
+  const thumb = await makeThumbnail(dataUrl);
+  const created = await saveProject({
+    id: safeId('proj'),
+    name: f.name.replace(/\.[^.]+$/, '') || 'Untitled design',
+    type: 'Motion',
+    status: 'Ready to animate',
+    image: dataUrl,
+    imageMeta: dims ? { ...dims, mime: f.type, sizeBytes: f.size } : null,
+    thumbnail: thumb,
+    presetId: state.presetId,
+    motionMode: 'artwork',
+    studioSettings: { ...state.settings },
+    keyframes: state.keyframes,
+    createdAt: new Date().toISOString(),
+  });
+  state.projects.unshift(created);
+  loadProjectIntoStudio(created);
+  state.playing = state.route === '/studio' || state.route === '/compare';
+  render();
+  toast('Artwork uploaded & saved to IndexedDB.');
+});
+
+document.querySelector('#background-input').addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (!f || f.size > 20 * 1024 * 1024) return;
+  const r = new FileReader();
+  r.onload = () => {
+    bgImg = new Image();
+    bgImg.onload = () => { state.settings.backgroundMode = 'image'; renderCanvasesOnce(); toast('Background image applied.'); };
+    bgImg.src = r.result;
+  };
+  r.readAsDataURL(f);
+});
+
+document.querySelector('#audio-input').addEventListener('change', (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (!f || !f.type.startsWith('audio/')) return;
+  if (audioElement) { audioElement.pause(); URL.revokeObjectURL(audioElement.src); }
+  audioFile = f;
+  audioFileName = f.name;
+  audioElement = new Audio(URL.createObjectURL(f));
+  audioElement.loop = true;
+  state.settings.audioMode = 'upload';
+  render();
+  toast(`Audio loaded: ${audioFileName}`);
+});
+
+document.querySelector('#brand-logo-input').addEventListener('change', async (e) => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (!f) return;
+  if (f.size > 20 * 1024 * 1024) { toast('Image must be under 20 MB.'); return; }
+  const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+  if (state.pendingLogoKitId) {
+    const kit = state.brandKits.find((k) => k.id === state.pendingLogoKitId);
+    state.pendingLogoKitId = null;
+    if (kit) {
+      kit.logo = dataUrl;
+      await saveBrandKit(kit);
+      render();
+      toast('Brand logo updated.');
+      return;
+    }
+  }
+  await extractBrandFromDataUrl(dataUrl, f.name.replace(/\.[^.]+$/, '') || 'Brand Kit');
+});
+
+window.addEventListener('popstate', () => {
+  state.route = location.pathname;
+  state.playing = false;
+  stopPlaybackLoop();
+  render();
+});
+
+// Boot sequence
+(async function boot() {
+  render();
+  try {
+    const loaded = await initStorage();
+    state.projects = loaded.projects;
+    state.brandKits = loaded.brandKits;
+    state.favoritePresets = loaded.favoritePresets;
+    state.folders = loaded.folders;
+    state.storageMode = loaded.storageMode;
+    if (state.projects.length) loadProjectIntoStudio(state.projects[0]);
+  } catch {}
+  try {
+    const res = await fetch('/api/status');
+    if (res.ok) {
+      state.serverStatus = await res.json();
+      if (!state.serverStatus.ffmpeg) state.settings.format = 'webm';
+    }
+  } catch {}
+  render();
+})();

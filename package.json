@@ -1,7 +1,10 @@
 {
   "name": "motionq-creative-platform",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "node --env-file-if-exists=.env.local server.js", "build": "node --check app.js && node --check server.js" }
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env.local server.js",
+    "build": "node --check app.js && node --check server.js && node --check js/storage.js && node --check js/presets.js && node --check js/engine.js && node --check js/export.js && node --check js/timeline.js && node --check js/compare.js && node --check js/doctor.js && node --check js/brandkit.js && node --check js/projects.js && node --check js/director.js && node --check js/presets_view.js && node --check js/utils.js"
+  }
 }
